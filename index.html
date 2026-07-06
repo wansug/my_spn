@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spanish Words</title>
+<style>
+/* ============================================================
+   Spanish Words - 오프라인 스페인어 단어 학습기
+   HTML 파일 하나로 동작 (외부 리소스 없음)
+   ============================================================ */
+:root{
+  --primary:#4f6df5;
+  --primary-dark:#3b55d6;
+  --bg:#eef1fb;
+  --card:#ffffff;
+  --text:#1f2430;
+  --text-sub:#6b7280;
+  --correct:#22c55e;
+  --correct-bg:#e8f9ef;
+  --wrong:#ef4444;
+  --wrong-bg:#fdecec;
+  --shadow:0 4px 14px rgba(31,41,72,.12);
+  --shadow-lg:0 8px 24px rgba(31,41,72,.18);
+  --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  justify-content:center;
+  overscroll-behavior:none;
+}
+#app{
+  width:100%;
+  max-width:480px;           /* 데스크탑에서도 보기 좋게 폭 제한 */
+  min-height:100dvh;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+}
+/* ---------- 화면 전환 ---------- */
+.screen{display:none;flex-direction:column;flex:1;animation:fadeIn .35s ease;}
+.screen.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+/* ---------- 공통 버튼 ---------- */
+button{
+  font-family:inherit;
+  border:none;
+  cursor:pointer;
+  transition:transform .12s ease, box-shadow .15s ease, background-color .15s ease;
+}
+button:focus-visible{outline:3px solid var(--primary);outline-offset:3px;}
+button:active{transform:scale(.96);}
+.btn{
+  border-radius:var(--radius);
+  font-size:1.15rem;
+  font-weight:700;
+  padding:16px;
+  box-shadow:var(--shadow);
+}
+.btn.primary{background:var(--primary);color:#fff;}
+.btn.primary:hover{background:var(--primary-dark);box-shadow:var(--shadow-lg);}
+.btn.primary:disabled{
+  background:#c3c9de;color:#f4f5fa;cursor:not-allowed;
+  box-shadow:none;transform:none;
+}
+.icon-btn{
+  width:48px;height:48px;
+  border-radius:50%;
+  background:var(--card);
+  box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;
+}
+.icon-btn:hover{box-shadow:var(--shadow-lg);}
+.icon-btn svg{width:26px;height:26px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ---------- 메뉴 화면 ---------- */
+.app-title{
+  text-align:center;
+  font-size:2.2rem;
+  letter-spacing:.5px;
+  color:var(--primary);
+  margin:28px 0 6px;
+}
+.app-sub{text-align:center;color:var(--text-sub);margin-bottom:26px;font-size:1rem;}
+.section-label{font-size:1.1rem;font-weight:700;margin:0 4px 12px;}
+.level-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:16px;
+  margin-bottom:14px;
+  cursor:pointer;
+  border:3px solid transparent;
+  transition:border-color .15s ease, transform .12s ease;
+}
+.level-card:hover{transform:translateY(-2px);}
+.level-card.selected{border-color:var(--primary);}
+.level-card input{
+  appearance:none;-webkit-appearance:none;
+  width:24px;height:24px;flex:0 0 auto;
+  border:3px solid #c3c9de;border-radius:50%;
+  display:inline-block;position:relative;cursor:pointer;
+}
+.level-card input:checked{border-color:var(--primary);}
+.level-card input:checked::after{
+  content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary);
+}
+.level-card input:focus-visible{outline:3px solid var(--primary);outline-offset:3px;}
+.level-info{flex:1;}
+.level-name{font-size:1.15rem;font-weight:700;}
+.level-desc{font-size:.85rem;color:var(--text-sub);margin-top:3px;}
+.level-stat{font-size:.8rem;color:var(--primary);margin-top:5px;font-weight:700;}
+#startBtn{margin-top:auto;margin-bottom:8px;}
+
+/* ---------- 설정 화면 ---------- */
+.btn.secondary{
+  background:var(--card);color:var(--text);
+}
+.btn.secondary:hover{box-shadow:var(--shadow-lg);}
+#settingsBtn{
+  margin-top:12px;margin-bottom:8px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+#settingsBtn svg{width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+#voiceList{
+  flex:1;
+  overflow-y:auto;
+  margin-bottom:14px;
+  min-height:120px;
+  max-height:55dvh;
+}
+.voice-item{
+  display:block;width:100%;text-align:left;
+  background:var(--card);
+  border-radius:14px;
+  box-shadow:var(--shadow);
+  border:3px solid transparent;
+  padding:13px 14px;
+  margin-bottom:10px;
+  font-size:.95rem;
+  color:var(--text);
+}
+.voice-item:hover{border-color:#c9d2f5;}
+.voice-item.selected{border-color:var(--primary);background:#eef2ff;font-weight:700;}
+.voice-lang{color:var(--text-sub);font-size:.8rem;margin-left:6px;font-weight:400;}
+#voiceEmpty{color:var(--text-sub);text-align:center;padding:30px 0;}
+.settings-actions{display:flex;gap:12px;margin-top:auto;margin-bottom:8px;}
+.settings-actions .btn{flex:1;}
+
+/* ---------- 학습 화면 상단 ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;
+}
+#scoreBox{
+  font-size:1.35rem;font-weight:800;color:var(--primary);
+  background:var(--card);border-radius:999px;
+  padding:8px 26px;box-shadow:var(--shadow);
+}
+.progress-wrap{
+  height:8px;background:#dde2f2;border-radius:999px;overflow:hidden;
+  margin-bottom:10px;
+}
+#progressBar{
+  height:100%;width:0;background:var(--primary);
+  border-radius:999px;transition:width .3s ease;
+}
+/* ---------- 10초 답변 타이머 바 ---------- */
+.timer-wrap{
+  height:10px;background:#dde2f2;border-radius:999px;overflow:hidden;
+  margin-bottom:16px;
+}
+#timerFill{
+  height:100%;width:100%;
+  background:linear-gradient(90deg,#f59e0b,#ef4444);
+  border-radius:999px;
+}
+#timerFill.running{width:0;transition:width 10s linear;}
+/* 타임아웃으로 지워진 보기 */
+.opt-btn.eliminated{opacity:.35;text-decoration:line-through;}
+/* ---------- 다음 문제 버튼 3초 프로그레스 ---------- */
+#nextBtn{position:relative;overflow:hidden;}
+#nextFill{
+  position:absolute;left:0;top:0;bottom:0;width:0;
+  background:rgba(255,255,255,.35);
+  pointer-events:none;
+}
+#nextBtn.counting #nextFill{width:100%;transition:width 3s linear;}
+#nextBtn.counting.fast #nextFill{transition-duration:2s;} /* 정답 시 2초 */
+.next-label{position:relative;}
+
+/* ---------- 문제 카드 ---------- */
+.q-card{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:30px 18px 24px;
+  text-align:center;
+  margin-bottom:18px;
+}
+#wordText{font-size:2.4rem;font-weight:800;word-break:break-all;}
+.pron-row{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:10px;
+}
+#pronText{font-size:1.15rem;color:var(--text-sub);}
+#pronBtn{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+}
+#pronBtn svg{width:20px;height:20px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ---------- 보기 버튼 ---------- */
+#options{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;}
+.opt-btn{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  font-size:1.15rem;
+  font-weight:600;
+  min-height:58px;
+  padding:14px 16px;
+  color:var(--text);
+  border:3px solid transparent;
+}
+.opt-btn:hover:not(:disabled){border-color:#c9d2f5;}
+.opt-btn:disabled{cursor:default;}
+.opt-btn.correct{
+  background:var(--correct-bg);
+  border-color:var(--correct);
+  color:#15803d;
+  animation:pop .35s ease;
+}
+.opt-btn.wrong{
+  background:var(--wrong-bg);
+  border-color:var(--wrong);
+  color:#b91c1c;
+  opacity:.75;
+  animation:shake .35s ease;
+}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+@keyframes shake{
+  0%,100%{transform:translateX(0);}
+  25%{transform:translateX(-6px);}
+  75%{transform:translateX(6px);}
+}
+
+/* ---------- 피드백 ---------- */
+#feedback{
+  min-height:34px;
+  text-align:center;
+  font-size:1.15rem;
+  font-weight:800;
+  margin-bottom:12px;
+  transition:opacity .2s ease;
+}
+#feedback.good{color:var(--correct);}
+#feedback.bad{color:var(--wrong);}
+#nextBtn{margin-top:auto;margin-bottom:8px;}
+
+/* ---------- 완료 화면 ---------- */
+#endScreen{align-items:center;justify-content:center;text-align:center;}
+.trophy{width:110px;height:110px;margin-bottom:18px;animation:pop .6s ease;}
+#endTitle{font-size:2rem;color:var(--primary);margin-bottom:8px;}
+#endLevelText{font-size:1.3rem;font-weight:700;margin-bottom:16px;}
+#endScoreText{font-size:1.5rem;font-weight:800;margin-bottom:6px;}
+#endBestText{color:var(--text-sub);margin-bottom:30px;}
+#menuBtn{width:100%;}
+
+/* ---------- 정답/오답 마크 오버레이 (SVG 손글씨 애니메이션) ---------- */
+#markOverlay{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+  z-index:50;
+  opacity:0;
+  transition:opacity .25s ease;
+}
+#markOverlay.show{opacity:1;}
+#markOverlay svg{width:160px;height:160px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));}
+#checkGroup,#xGroup{display:none;}
+#markOverlay.check #checkGroup{display:block;}
+#markOverlay.x #xGroup{display:block;}
+#checkPath{
+  stroke:var(--correct);stroke-width:11;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:135;stroke-dashoffset:135;
+}
+#markOverlay.show.check #checkPath{animation:draw135 .5s ease-out forwards;}
+.x-line{
+  stroke:var(--wrong);stroke-width:11;fill:none;stroke-linecap:round;
+  stroke-dasharray:95;stroke-dashoffset:95;
+}
+#markOverlay.show.x #xLine1{animation:draw95 .3s ease-out forwards;}
+#markOverlay.show.x #xLine2{animation:draw95 .3s ease-out .25s forwards;}
+@keyframes draw135{to{stroke-dashoffset:0;}}
+@keyframes draw95{to{stroke-dashoffset:0;}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ==================== 메뉴 화면 ==================== -->
+  <section id="menuScreen" class="screen active">
+    <h1 class="app-title">Spanish Words</h1>
+    <p class="app-sub">완석 스페인어 단어 학습기</p>
+    <p class="section-label">레벨 선택</p>
+    <div id="levelList" role="radiogroup" aria-label="레벨 선택"></div>
+    <button id="startBtn" class="btn primary">시작하기</button>
+    <button id="settingsBtn" class="btn secondary">
+      <!-- 톱니바퀴 아이콘 (SVG) -->
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.2"/>
+        <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/>
+      </svg>
+      설정
+    </button>
+  </section>
+
+  <!-- ==================== 설정 화면 ==================== -->
+  <section id="settingsScreen" class="screen">
+    <h1 class="app-title">설정</h1>
+    <p class="app-sub">발음에 사용할 TTS 음성을 선택하세요.<br>목록을 누르면 "hola"를 미리 들려줍니다.</p>
+    <p class="section-label">TTS 음성 목록</p>
+    <div id="voiceList" role="listbox" aria-label="TTS 음성 목록"></div>
+    <div class="settings-actions">
+      <button id="voiceOkBtn" class="btn primary">선택</button>
+      <button id="voiceCancelBtn" class="btn secondary">취소</button>
+    </div>
+  </section>
+
+  <!-- ==================== 학습 화면 ==================== -->
+  <section id="gameScreen" class="screen">
+    <header class="topbar">
+      <button id="soundBtn" class="icon-btn" aria-label="효과음 켜기/끄기" aria-pressed="true">
+        <!-- 스피커 아이콘 (SVG) -->
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z"/>
+          <path id="soundWave1" d="M16 9.5c1 .8 1 4.2 0 5"/>
+          <path id="soundWave2" d="M18.5 7.5c2 1.8 2 7.2 0 9"/>
+          <line id="soundMute" x1="4" y1="4" x2="21" y2="21" style="display:none"/>
+        </svg>
+      </button>
+      <div id="scoreBox" aria-live="polite">0점</div>
+      <button id="backBtn" class="icon-btn" aria-label="메뉴로 돌아가기">
+        <!-- 뒤로가기 아이콘 (SVG) -->
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="progress-wrap" aria-hidden="true"><div id="progressBar"></div></div>
+    <div class="timer-wrap" aria-hidden="true"><div id="timerFill"></div></div>
+
+    <div class="q-card">
+      <div id="wordText">word</div>
+      <div class="pron-row">
+        <span id="pronText">발음</span>
+        <button id="pronBtn" aria-label="발음 듣기">
+          <!-- 작은 스피커 아이콘 (SVG) -->
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z"/>
+            <path d="M16.5 8.5c1.5 1.2 1.5 5.8 0 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="options">
+      <button class="opt-btn" data-idx="0"></button>
+      <button class="opt-btn" data-idx="1"></button>
+      <button class="opt-btn" data-idx="2"></button>
+      <button class="opt-btn" data-idx="3"></button>
+    </div>
+
+    <div id="feedback" aria-live="polite"></div>
+    <button id="nextBtn" class="btn primary" disabled>
+      <span id="nextFill"></span><span class="next-label">다음 문제</span>
+    </button>
+  </section>
+
+  <!-- ==================== 완료 화면 ==================== -->
+  <section id="endScreen" class="screen">
+    <!-- 트로피 아이콘 (SVG) -->
+    <svg class="trophy" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 3h10v5a5 5 0 0 1-10 0V3z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1"/>
+      <path d="M7 4H4a3 3 0 0 0 3 4M17 4h3a3 3 0 0 1-3 4" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M10 12.6V16h4v-3.4" fill="#fbbf24"/>
+      <rect x="8" y="16" width="8" height="2.4" rx="1" fill="#f59e0b"/>
+      <rect x="6.5" y="18.4" width="11" height="2.6" rx="1.2" fill="#d97706"/>
+      <path d="M10.6 5.5l1.4 2.6 1.4-2.6" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
+    <h2 id="endTitle">축하합니다!</h2>
+    <p id="endLevelText">Lv1 완료!</p>
+    <p id="endScoreText">총점 0점</p>
+    <p id="endBestText"></p>
+    <button id="menuBtn" class="btn primary">메뉴로 돌아가기</button>
+  </section>
+</div>
+
+<!-- ==================== 정답/오답 마크 (SVG 손글씨 애니메이션) ==================== -->
+<div id="markOverlay" aria-hidden="true">
+  <svg viewBox="0 0 120 120">
+    <g id="checkGroup">
+      <path id="checkPath" d="M22 64 L50 90 L98 32"/>
+    </g>
+    <g id="xGroup">
+      <path id="xLine1" class="x-line" d="M32 32 L88 88"/>
+      <path id="xLine2" class="x-line" d="M88 32 L32 88"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   단어 데이터
+   - 형식: [스페인어단어, 한글발음, 한글뜻]
+   - 레벨 간 단어 중복 금지 (로드 시 한 번 더 검증)
+   ============================================================ */
+const RAW = {
+/* ---------------- Lv1 : 유치원생 ---------------- */
+1:[
+// 동물
+["gato","가토","고양이"],["perro","페로","개"],["pájaro","파하로","새"],["pez","페스","물고기"],["conejo","코네호","토끼"],["oso","오소","곰"],
+["león","레온","사자"],["tigre","티그레","호랑이"],["elefante","엘레판테","코끼리"],["mono","모노","원숭이"],["cerdo","세르도","돼지"],["vaca","바카","소"],
+["caballo","카바요","말"],["pato","파토","오리"],["pollo","포요","닭"],["oveja","오베하","양"],["ratón","라톤","쥐"],["rana","라나","개구리"],
+["serpiente","세르피엔테","뱀"],["hormiga","오르미가","개미"],["abeja","아베하","벌"],["mariposa","마리포사","나비"],["araña","아라냐","거미"],["tortuga","토르투가","거북이"],
+["zorro","소로","여우"],["lobo","로보","늑대"],["ciervo","시에르보","사슴"],["cebra","세브라","얼룩말"],["jirafa","히라파","기린"],["panda","판다","판다"],
+// 색
+["rojo","로호","빨간색"],["azul","아술","파란색"],["amarillo","아마리요","노란색"],["verde","베르데","초록색"],["negro","네그로","검은색"],["blanco","블랑코","흰색"],
+["rosa","로사","분홍색"],["morado","모라도","보라색"],["marrón","마론","갈색"],["gris","그리스","회색"],["dorado","도라도","금색"],["plateado","플라테아도","은색"],
+// 숫자
+["uno","우노","하나"],["dos","도스","둘"],["tres","트레스","셋"],["cuatro","콰트로","넷"],["cinco","싱코","다섯"],["seis","세이스","여섯"],
+["siete","시에테","일곱"],["ocho","오초","여덟"],["nueve","누에베","아홉"],["diez","디에스","열"],["once","온세","열하나"],["doce","도세","열둘"],
+["trece","트레세","열셋"],["catorce","카토르세","열넷"],["quince","킨세","열다섯"],["dieciséis","디에시세이스","열여섯"],["diecisiete","디에시시에테","열일곱"],["dieciocho","디에시오초","열여덟"],
+["diecinueve","디에시누에베","열아홉"],["veinte","베인테","스물"],
+// 가족
+["mamá","마마","엄마"],["papá","파파","아빠"],["madre","마드레","어머니"],["padre","파드레","아버지"],["hermana","에르마나","자매"],["hermano","에르마노","형제"],
+["bebé","베베","아기"],["abuela","아부엘라","할머니"],["abuelo","아부엘로","할아버지"],["familia","파밀리아","가족"],["tía","티아","이모"],["tío","티오","삼촌"],
+// 과일
+["manzana","만사나","사과"],["plátano","플라타노","바나나"],["naranja","나랑하","오렌지"],["uva","우바","포도"],["fresa","프레사","딸기"],["sandía","산디아","수박"],
+["melocotón","멜로코톤","복숭아"],["pera","페라","배(과일)"],["limón","리몬","레몬"],["melón","멜론","멜론"],["kiwi","키위","키위"],["cereza","세레사","체리"],
+["mango","망고","망고"],["piña","피냐","파인애플"],["tomate","토마테","토마토"],
+// 몸
+["cabeza","카베사","머리"],["ojo","오호","눈(신체)"],["nariz","나리스","코"],["boca","보카","입"],["oreja","오레하","귀"],["mano","마노","손"],
+["pie","피에","발"],["pierna","피에르나","다리"],["brazo","브라소","팔"],["dedo","데도","손가락"],["pelo","펠로","머리카락"],["cara","카라","얼굴"],
+["rodilla","로디야","무릎"],["hombro","옴브로","어깨"],["diente","디엔테","치아"],
+// 음식
+["leche","레체","우유"],["agua","아과","물"],["pan","판","빵"],["huevo","우에보","달걀"],["arroz","아로스","밥"],["caramelo","카라멜로","사탕"],
+["galleta","가예타","과자"],["pastel","파스텔","케이크"],["jugo","후고","주스"],["pizza","핏사","피자"],["queso","케소","치즈"],["mantequilla","만테키야","버터"],
+["sopa","소파","수프"],["té","테","차(음료)"],["miel","미엘","꿀"],["mermelada","메르멜라다","잼"],["sal","살","소금"],["azúcar","아수카르","설탕"],
+["carne","카르네","고기"],["chocolate","초콜라테","초콜릿"],
+// 옷
+["sombrero","솜브레로","모자"],["gorra","고라","야구 모자"],["zapatos","사파토스","신발"],["calcetines","칼세티네스","양말"],["camisa","카미사","셔츠"],["pantalones","판탈로네스","바지"],
+["falda","팔다","치마"],["vestido","베스티도","원피스"],["abrigo","아브리고","외투"],["guantes","관테스","장갑"],["cinta","신타","리본"],["botón","보톤","단추"],
+// 사물
+["pelota","펠로타","공"],["muñeca","무녜카","인형"],["libro","리브로","책"],["bolígrafo","볼리그라포","펜"],["lápiz","라피스","연필"],["crayón","크라욘","크레용"],
+["bolsa","볼사","가방"],["caja","카하","상자"],["taza","타사","컵"],["cuchara","쿠차라","숟가락"],["tenedor","테네도르","포크"],["plato","플라토","접시"],
+["silla","시야","의자"],["mesa","메사","탁자"],["cama","카마","침대"],["puerta","푸에르타","문"],["ventana","벤타나","창문"],["reloj","렐로흐","시계"],
+["teléfono","텔레포노","전화기"],["llave","야베","열쇠"],["paraguas","파라과스","우산"],["globo","글로보","풍선"],["robot","로봇","로봇"],["coche","코체","자동차"],
+["autobús","아우토부스","버스"],["tren","트렌","기차"],["barco","바르코","배(선박)"],["bote","보테","작은 배"],["avión","아비온","비행기"],["bicicleta","비시클레타","자전거"],
+["juguete","후게테","장난감"],["espejo","에스페호","거울"],
+// 자연
+["sol","솔","태양"],["luna","루나","달"],["estrella","에스트레야","별"],["cielo","시엘로","하늘"],["nube","누베","구름"],["lluvia","유비아","비"],
+["nieve","니에베","눈(날씨)"],["viento","비엔토","바람"],["árbol","아르볼","나무"],["flor","플로르","꽃"],["hierba","이에르바","잔디"],["hoja","오하","나뭇잎"],
+["montaña","몬타냐","산"],["río","리오","강"],["mar","마르","바다"],["piedra","피에드라","돌"],["arena","아레나","모래"],["arcoíris","아르코이리스","무지개"],
+["fuego","푸에고","불"],["hielo","이엘로","얼음"],
+// 집과 장소
+["casa","카사","집"],["hogar","오가르","가정"],["habitación","아비타시온","방"],["cocina","코시나","부엌"],["baño","바뇨","욕실"],["jardín","하르딘","정원"],
+["parque","파르케","공원"],["zoológico","소올로히코","동물원"],
+// 기초 동사
+["ir","이르","가다"],["venir","베니르","오다"],["correr","코레르","달리다"],["caminar","카미나르","걷다"],["saltar","살타르","점프하다"],["sentarse","센타르세","앉다"],
+["pararse","파라르세","서다"],["comer","코메르","먹다"],["beber","베베르","마시다"],["dormir","도르미르","자다"],["jugar","후가르","놀다"],["cantar","칸타르","노래하다"],
+["bailar","바일라르","춤추다"],["mirar","미라르","바라보다"],["ver","베르","보다"],["oír","오이르","듣다"],["decir","데시르","말하다"],["hablar","아블라르","이야기하다"],
+["leer","레에르","읽다"],["escribir","에스크리비르","글씨를 쓰다"],["dibujar","디부하르","그리다"],["abrir","아브리르","열다"],["cerrar","세라르","닫다"],["parar","파라르","멈추다"],
+["dar","다르","주다"],["tomar","토마르","가져가다"],["hacer","아세르","만들다"],["gustar","구스타르","좋아하다"],["amar","아마르","사랑하다"],["querer","케레르","원하다"],
+["ayudar","아유다르","돕다"],["lavar","라바르","씻다"],["llorar","요라르","울다"],["reír","레이르","크게 웃다"],["sonreír","손레이르","미소 짓다"],["abrazar","아브라사르","껴안다"],
+["besar","베사르","뽀뽀하다"],["atrapar","아트라파르","잡다"],["lanzar","란사르","던지다"],["empujar","엠푸하르","밀다"],["tirar","티라르","당기다"],
+// 기초 형용사
+["grande","그란데","큰"],["pequeño","페케뇨","작은"],["caliente","칼리엔테","뜨거운"],["frío","프리오","차가운"],["nuevo","누에보","새로운"],["viejo","비에호","오래된"],
+["bueno","부에노","좋은"],["malo","말로","나쁜"],["feliz","펠리스","행복한"],["triste","트리스테","슬픈"],["rápido","라피도","빠른"],["lento","렌토","느린"],
+["alto","알토","키가 큰"],["corto","코르토","짧은"],["largo","라르고","긴"],["elevado","엘레바도","높은"],["bajo","바호","낮은"],["bonito","보니토","예쁜"],
+["lindo","린도","귀여운"],["genial","헤니알","멋진"],["amable","아마블레","친절한"],["enojado","에노하도","화난"],["hambriento","암브리엔토","배고픈"],["sediento","세디엔토","목마른"],
+["somnoliento","솜놀리엔토","졸린"],["cansado","칸사도","피곤한"],["limpio","림피오","깨끗한"],["sucio","수시오","더러운"],["suave","수아베","부드러운"],["duro","두로","딱딱한"],
+["dulce","둘세","달콤한"],["mojado","모하도","젖은"],["seco","세코","건조한"],["lleno","예노","가득 찬"],["vacío","바시오","텅 빈"],["joven","호벤","어린"],
+["fuerte","푸에르테","강한"],["débil","데빌","약한"],["ruidoso","루이도소","시끄러운"],["tranquilo","트랑킬로","조용한"],
+// 기타 기초 단어
+["sí","시","네"],["no","노","아니요"],["hola","올라","안녕"],["adiós","아디오스","잘 가"],["por favor","포르 파보르","제발"],["perdón","페르돈","미안한"],
+["gracias","그라시아스","고마워요"],["amigo","아미고","친구"],["nombre","놈브레","이름"],["cumpleaños","쿰플레아뇨스","생일"],["regalo","레갈로","선물"],["juego","후에고","게임"],
+["canción","칸시온","노래"],["dibujo","디부호","그림"],["color","콜로르","색깔"],["número","누메로","숫자"],["animal","아니말","동물"],["fruta","프루타","과일"],
+["rey","레이","왕"],["reina","레이나","여왕"],["príncipe","프린시페","왕자"],["princesa","프린세사","공주"],["monstruo","몬스트루오","괴물"],["niño","니뇨","소년"],
+["niña","니냐","소녀"],["hombre","옴브레","남자"],["mujer","무헤르","여자"],["gente","헨테","사람들"],["chiquillo","치키요","아이"]
+],
+/* ---------------- Lv2 : 초등학생 ---------------- */
+2:[
+// 학교와 공부
+["escuela","에스쿠엘라","학교"],["aula","아울라","교실"],["maestro","마에스트로","선생님"],["estudiante","에스투디안테","학생"],["tarea","타레아","숙제"],["lección","렉시온","수업"],
+["clase","클라세","학급"],["manual","마누알","교과서"],["cuaderno","콰데르노","공책"],["borrador","보라도르","지우개"],["regla","레글라","자"],["tijeras","티헤라스","가위"],
+["pegamento","페가멘토","풀(접착제)"],["pizarra","피사라","칠판"],["tiza","티사","분필"],["escritorio","에스크리토리오","책상"],["grado","그라도","학년"],["examen","엑사멘","시험"],
+["prueba","프루에바","퀴즈"],["pregunta","프레군타","질문"],["problema","프로블레마","문제"],["asignatura","아시그나투라","과목"],["matemáticas","마테마티카스","수학"],["ciencia","시엔시아","과학"],
+["música","무시카","음악"],["arte","아르테","미술"],["historia","이스토리아","역사"],["inglés","잉글레스","영어"],["gimnasio","힘나시오","체육관"],["patio","파티오","운동장"],
+["biblioteca","비블리오테카","도서관"],["diccionario","딕시오나리오","사전"],["página","파히나","페이지"],["palabra","팔라브라","단어"],["frase","프라세","문장"],["carta","카르타","편지"],
+["alfabeto","알파베토","알파벳"],["cuento","쿠엔토","이야기"],["club","클루브","동아리"],["uniforme","우니포르메","교복"],["mochila","모칠라","책가방"],["calendario","칼렌다리오","달력"],
+["computadora","콤푸타도라","컴퓨터"],["internet","인테르넷","인터넷"],["teclado","테클라도","키보드"],["pantalla","판타야","화면"],["cámara","카마라","카메라"],["radio","라디오","라디오"],
+["televisión","텔레비시온","텔레비전"],["película","펠리쿨라","영화"],["cómic","코믹","만화"],["noticias","노티시아스","뉴스"],["revista","레비스타","잡지"],["periódico","페리오디코","신문"],
+["pintura","핀투라","물감"],["arcilla","아르시야","찰흙"],["papel","파펠","종이"],["tarjeta","타르헤타","카드"],["adhesivo","아데시보","테이프"],["alfiler","알필레르","핀"],
+// 직업
+["trabajo","트라바호","직업"],["médico","메디코","의사"],["enfermera","엔페르메라","간호사"],["dentista","덴티스타","치과의사"],["veterinario","베테리나리오","수의사"],["científico","시엔티피코","과학자"],
+["artista","아르티스타","예술가"],["cantante","칸탄테","가수"],["bailarín","바일라린","무용수"],["actor","악토르","배우"],["escritor","에스크리토르","작가"],["pintor","핀토르","화가"],
+["conductor","콘둑토르","운전사"],["piloto","필로토","조종사"],["marinero","마리네로","선원"],["soldado","솔다도","군인"],["policía","폴리시아","경찰"],["bombero","봄베로","소방관"],
+["cocinero","코시네로","요리사"],["chef","셰프","주방장"],["granjero","그랑헤로","농부"],["pescador","페스카도르","어부"],["panadero","파나데로","제빵사"],["peluquero","펠루케로","이발사"],
+["ingeniero","잉헤니에로","기술자"],["abogado","아보가도","변호사"],["juez","후에스","판사"],["presidente","프레시덴테","대통령"],["periodista","페리오디스타","기자"],["modelo","모델로","모델"],
+["mago","마고","마술사"],["payaso","파야소","어릿광대"],["cazador","카사도르","사냥꾼"],["guardia","과르디아","경비원"],["camarero","카마레로","종업원"],["cartero","카르테로","우체부"],
+["astronauta","아스트로나우타","우주비행사"],["diseñador","디세냐도르","디자이너"],["músico","무시코","음악가"],["fotógrafo","포토그라포","사진작가"],
+// 사람
+["persona","페르소나","사람"],["adulto","아둘토","어른"],["chico","치코","어린이"],["adolescente","아돌레센테","십대"],["vecino","베시노","이웃"],["compañero","콤파녜로","반 친구"],
+["pareja","파레하","짝"],["gemelo","헤멜로","쌍둥이"],["esposo","에스포소","남편"],["esposa","에스포사","아내"],["hijo","이호","아들"],["hija","이하","딸"],
+["primo","프리모","사촌"],["padres","파드레스","부모"],["grupo","그루포","무리"],["equipo","에키포","팀"],["miembro","미엠브로","구성원"],["líder","리데르","지도자"],
+["capitán","카피탄","주장(팀장)"],["héroe","에로에","영웅"],["invitado","인비타도","손님"],["anfitrión","안피트리온","주인(초대한 사람)"],["extraño","엑스트라뇨","낯선 사람"],["multitud","물티투드","군중"],
+["caballero","카바예로","신사"],["dama","다마","숙녀"],
+// 시간과 달력
+["tiempo","티엠포","시간"],["hoy","오이","오늘"],["mañana","마냐나","내일"],["ayer","아예르","어제"],["amanecer","아마네세르","새벽"],["tarde","타르데","오후"],
+["noche","노체","밤"],["mediodía","메디오디아","정오"],["medianoche","메디아노체","자정"],["hora","오라","한 시간"],["minuto","미누토","분(시간)"],["segundo","세군도","초(시간)"],
+["semana","세마나","일주일"],["fin de semana","핀 데 세마나","주말"],["mes","메스","달(월)"],["año","아뇨","해(년)"],["fecha","페차","날짜"],["lunes","루네스","월요일"],
+["martes","마르테스","화요일"],["miércoles","미에르콜레스","수요일"],["jueves","후에베스","목요일"],["viernes","비에르네스","금요일"],["sábado","사바도","토요일"],["domingo","도밍고","일요일"],
+["enero","에네로","1월"],["febrero","페브레로","2월"],["marzo","마르소","3월"],["abril","아브릴","4월"],["mayo","마요","5월"],["junio","후니오","6월"],
+["julio","훌리오","7월"],["agosto","아고스토","8월"],["septiembre","셉티엠브레","9월"],["octubre","옥투브레","10월"],["noviembre","노비엠브레","11월"],["diciembre","디시엠브레","12월"],
+["primavera","프리마베라","봄"],["verano","베라노","여름"],["otoño","오토뇨","가을"],["invierno","인비에르노","겨울"],["estación","에스타시온","계절"],["vacaciones","바카시오네스","방학"],
+["festivo","페스티보","휴일"],["festival","페스티발","축제"],["fiesta","피에스타","파티"],["picnic","피크닉","소풍"],["viaje","비아헤","여행"],["campamento","캄파멘토","캠프"],
+// 날씨
+["clima","클리마","날씨"],["soleado","솔레아도","화창한"],["nublado","누블라도","흐린"],["lluvioso","유비오소","비 오는"],["nevado","네바도","눈 오는"],["ventoso","벤토소","바람 부는"],
+["niebla","니에블라","안개"],["tormenta","토르멘타","폭풍"],["trueno","트루에노","천둥"],["relámpago","렐람파고","번개"],["chubasco","추바스코","소나기"],["cálido","칼리도","따뜻한"],
+["tifón","티폰","태풍"],["inundación","이눈다시온","홍수"],["granizo","그라니소","우박"],
+// 장소와 건물
+["lugar","루가르","장소"],["ciudad","시우다드","도시"],["pueblo","푸에블로","마을"],["aldea","알데아","시골 마을"],["país","파이스","나라"],["mundo","문도","세계"],
+["mapa","마파","지도"],["carretera","카레테라","도로"],["calle","카예","거리"],["esquina","에스키나","모퉁이"],["puente","푸엔테","다리(교량)"],["edificio","에디피시오","건물"],
+["torre","토레","탑"],["castillo","카스티요","성(건축물)"],["palacio","팔라시오","궁전"],["templo","템플로","사원"],["iglesia","이글레시아","교회"],["museo","무세오","박물관"],
+["teatro","테아트로","극장"],["restaurante","레스타우란테","식당"],["cafetería","카페테리아","카페"],["panadería","파나데리아","빵집"],["mercado","메르카도","시장"],["supermercado","수페르메르카도","슈퍼마켓"],
+["tienda","티엔다","가게"],["banco","방코","은행"],["hospital","오스피탈","병원"],["parada","파라다","정거장"],["aeropuerto","아에로푸에르토","공항"],["puerto","푸에르토","항구"],
+["granja","그랑하","농장"],["fábrica","파브리카","공장"],["oficina","오피시나","사무실"],["empresa","엠프레사","회사"],["hotel","오텔","호텔"],["piscina","피시나","수영장"],
+["playa","플라야","해변"],["isla","이슬라","섬"],["lago","라고","호수"],["estanque","에스탕케","연못"],["colina","콜리나","언덕"],["valle","바예","계곡"],
+["bosque","보스케","숲"],["desierto","데시에르토","사막"],["selva","셀바","정글"],["cueva","쿠에바","동굴"],["campo","캄포","들판"],["plaza","플라사","광장"],
+["portón","포르톤","대문"],["valla","바야","울타리"],["pared","파레드","벽"],["suelo","수엘로","바닥"],["techo","테초","천장"],["tejado","테하도","지붕"],
+["escaleras","에스칼레라스","계단"],["ascensor","아센소르","승강기"],["garaje","가라헤","차고"],["dirección","디렉시온","주소"],["espacio","에스파시오","우주 공간"],["tierra","티에라","지구"],
+["terreno","테레노","땅"],["librería","리브레리아","서점"],["aseo","아세오","화장실"],
+// 집안 물건
+["sofá","소파","소파"],["cortina","코르티나","커튼"],["alfombra","알폼브라","카펫"],["manta","만타","담요"],["almohada","알모아다","베개"],["toalla","토아야","수건"],
+["jabón","하본","비누"],["champú","참푸","샴푸"],["cepillo","세피요","칫솔"],["dentífrico","덴티프리코","치약"],["peine","페이네","빗"],["pincel","핀셀","붓"],
+["cesta","세스타","바구니"],["botella","보테야","병"],["frasco","프라스코","단지"],["olla","오야","냄비"],["sartén","사르텐","프라이팬"],["tetera","테테라","주전자"],
+["cuchillo","쿠치요","칼"],["palillos","팔리요스","젓가락"],["tazón","타손","그릇"],["cuenco","쿠엔코","사발"],["vaso","바소","유리잔"],["bandeja","반데하","쟁반"],
+["horno","오르노","오븐"],["estufa","에스투파","가스레인지"],["refrigerador","레프리헤라도르","냉장고"],["microondas","미크로온다스","전자레인지"],["ventilador","벤틸라도르","선풍기"],["lámpara","람파라","램프"],
+["luz","루스","빛"],["vela","벨라","양초"],["cerilla","세리야","성냥"],["interruptor","인테룹토르","스위치"],["pila","필라","건전지"],["herramienta","에라미엔타","도구"],
+["martillo","마르티요","망치"],["clavo","클라보","못"],["cuerda","쿠에르다","밧줄"],["escalera","에스칼레라","사다리"],["cubo","쿠보","양동이"],["escoba","에스코바","빗자루"],
+["basura","바수라","쓰레기"],["florero","플로레로","꽃병"],["estante","에스탄테","선반"],["cajón","카혼","서랍"],
+// 음식과 요리
+["desayuno","데사유노","아침 식사"],["almuerzo","알무에르소","점심 식사"],["cena","세나","저녁 식사"],["comida","코미다","식사"],["merienda","메리엔다","간식"],["postre","포스트레","후식"],
+["fideos","피데오스","국수"],["sándwich","산드위치","샌드위치"],["hamburguesa","암부르게사","햄버거"],["ensalada","엔살라다","샐러드"],["filete","필레테","스테이크"],["salchicha","살치차","소시지"],
+["tocino","토시노","베이컨"],["jamón","하몬","햄"],["atún","아툰","참치"],["camarón","카마론","새우"],["cangrejo","캉그레호","게"],["verdura","베르두라","채소"],
+["zanahoria","사나오리아","당근"],["patata","파타타","감자"],["cebolla","세보야","양파"],["pepino","페피노","오이"],["calabaza","칼라바사","호박"],["maíz","마이스","옥수수"],
+["frijol","프리홀","콩"],["chile","칠레","고추"],["repollo","레포요","양배추"],["champiñón","참피뇬","버섯"],["ajo","아호","마늘"],["espinaca","에스피나카","시금치"],
+["lechuga","레추가","상추"],["nuez","누에스","견과"],["cacahuete","카카우에테","땅콩"],["castaña","카스타냐","밤(견과)"],["salsa","살사","소스"],["aceite","아세이테","기름"],
+["harina","아리나","밀가루"],["sabor","사보르","맛"],["delicioso","델리시오소","맛있는"],["fresco","프레스코","신선한"],["salado","살라도","짠"],["agrio","아그리오","신맛의"],
+["amargo","아마르고","쓴맛의"],["picante","피칸테","매운"],["curry","쿠리","카레"],["rosquilla","로스키야","도넛"],["tarta","타르타","파이"],["tostada","토스타다","토스트"],
+["cereal","세레알","시리얼"],["yogur","요구르","요거트"],["refresco","레프레스코","탄산음료"],["chicle","치클레","껌"],["alga","알가","미역"],["ternera","테르네라","소고기"],
+["batido","바티도","밀크셰이크"],
+// 동물 (초등)
+["delfín","델핀","돌고래"],["ballena","바예나","고래"],["tiburón","티부론","상어"],["pulpo","풀포","문어"],["calamar","칼라마르","오징어"],["pingüino","핑귀노","펭귄"],
+["búho","부오","부엉이"],["águila","아길라","독수리"],["halcón","알콘","매"],["cuervo","쿠에르보","까마귀"],["gorrión","고리온","참새"],["cisne","시스네","백조"],
+["ganso","간소","거위"],["pavo","파보","칠면조"],["pavorreal","파보레알","공작새"],["loro","로로","앵무새"],["murciélago","무르시엘라고","박쥐"],["camello","카메요","낙타"],
+["canguro","캉구로","캥거루"],["koala","코알라","코알라"],["ardilla","아르디야","다람쥐"],["erizo","에리소","고슴도치"],["mapache","마파체","너구리"],["foca","포카","물개"],
+["cocodrilo","코코드릴로","악어"],["lagarto","라가르토","도마뱀"],["dinosaurio","디노사우리오","공룡"],["dragón","드라곤","용"],["caracol","카라콜","달팽이"],["gusano","구사노","지렁이"],
+["escarabajo","에스카라바호","딱정벌레"],["mariquita","마리키타","무당벌레"],["libélula","리벨룰라","잠자리"],["mosquito","모스키토","모기"],["polilla","폴리야","나방"],["saltamontes","살타몬테스","메뚜기"],
+["grillo","그리요","귀뚜라미"],["cabra","카브라","염소"],["burro","부로","당나귀"],["hámster","암스테르","햄스터"],["carpa","카르파","금붕어(잉어)"],["gallina","가이나","암탉"],
+["gallo","가요","수탉"],["insecto","인섹토","곤충"],["mascota","마스코타","반려동물"],["cola","콜라","꼬리"],["ala","알라","날개"],["pluma","플루마","깃털"],
+["pelaje","펠라헤","털가죽"],["cuerno","쿠에르노","뿔"],["nido","니도","둥지"],["concha","콘차","조개껍데기"],["telaraña","텔라라냐","거미줄"],["hipopótamo","이포포타모","하마"],
+["rinoceronte","리노세론테","코뿔소"],["avestruz","아베스트루스","타조"],["flamenco","플라멩코","홍학"],["medusa","메두사","해파리"],["almeja","알메하","조개"],
+// 몸과 건강
+["cuerpo","쿠에르포","몸"],["piel","피엘","피부"],["cuello","쿠에요","목"],["espalda","에스팔다","등(신체)"],["pecho","페초","가슴"],["estómago","에스토마고","배(신체)"],
+["codo","코도","팔꿈치"],["columna","콜룸나","척추"],["tobillo","토비요","발목"],["talón","탈론","발뒤꿈치"],["dedo del pie","데도 델 피에","발가락"],["pulgar","풀가르","엄지손가락"],
+["labio","라비오","입술"],["lengua","렝과","혀"],["mejilla","메히야","볼(뺨)"],["barbilla","바르비야","턱"],["frente","프렌테","이마"],["ceja","세하","눈썹"],
+["hueso","우에소","뼈"],["corazón","코라손","심장"],["sangre","상그레","피"],["cerebro","세레브로","뇌"],["músculo","무스쿨로","근육"],["salud","살루드","건강"],
+["sano","사노","건강한"],["enfermo","엔페르모","아픈"],["fiebre","피에브레","열(발열)"],["tos","토스","기침"],["estornudo","에스토르누도","재채기"],["jaqueca","하케카","두통"],
+["medicina","메디시나","약"],["pastilla","파스티야","알약"],["venda","벤다","붕대"],["herir","에리르","다치게 하다"],["dolor","돌로르","통증"],["voz","보스","목소리"],
+["aliento","알리엔토","숨"],["lágrima","라그리마","눈물"],["sudor","수도르","땀"],
+// 스포츠와 취미
+["deporte","데포르테","운동 경기"],["fútbol","풋볼","축구"],["béisbol","베이스볼","야구"],["baloncesto","발론세스토","농구"],["voleibol","볼레이볼","배구"],["tenis","테니스","테니스"],
+["bádminton","바드민톤","배드민턴"],["golf","골프","골프"],["hockey","호케이","하키"],["bolos","볼로스","볼링"],["boxeo","복세오","권투"],["maratón","마라톤","마라톤"],
+["carrera","카레라","경주"],["patinar","파티나르","스케이트 타다"],["esquiar","에스키아르","스키 타다"],["nadar","나다르","수영하다"],["ejercicio","에헤르시시오","운동"],["raqueta","라케타","라켓"],
+["red","레드","그물"],["medalla","메다야","메달"],["premio","프레미오","상"],["ganador","가나도르","우승자"],["campeón","캄페온","챔피언"],["entrenador","엔트레나도르","코치"],
+["jugador","후가도르","선수"],["pasatiempo","파사티엠포","취미"],["ajedrez","아헤드레스","체스"],["rompecabezas","롬페카베사스","퍼즐"],["magia","마히아","마술"],["cometa","코메타","연"],
+["columpio","콜룸피오","그네"],["tobogán","토보간","미끄럼틀"],["balancín","발란신","시소"],["trotar","트로타르","조깅하다"],["senderismo","센데리스모","등산"],["pesca","페스카","낚시"],
+["acampada","아캄파다","캠핑"],["ciclismo","시클리스모","자전거 타기"],["violín","비올린","바이올린"],["piano","피아노","피아노"],["guitarra","기타라","기타(악기)"],["tambor","탐보르","북"],
+["flauta","플라우타","플루트"],["trompeta","트롬페타","트럼펫"],
+// 교통
+["metro","메트로","지하철"],["taxi","탁시","택시"],["camión","카미온","트럭"],["furgoneta","푸르고네타","승합차"],["motocicleta","모토시클레타","오토바이"],["patinete","파티네테","스쿠터"],
+["helicóptero","엘리콥테로","헬리콥터"],["cohete","코에테","로켓"],["ambulancia","암불란시아","구급차"],["rueda","루에다","바퀴"],["motor","모토르","엔진"],["asiento","아시엔토","좌석"],
+["billete","비예테","표(승차권)"],["señal","세냘","표지판"],["semáforo","세마포로","신호등"],["tráfico","트라피코","교통"],["cruce","크루세","횡단보도"],["acera","아세라","인도(보도)"],
+["túnel","투넬","터널"],["riel","리엘","철로"],["navegar","나베가르","항해하다"],["montar","몬타르","타다"],["conducir","콘두시르","운전하다"],["volar","볼라르","날다"],
+["velocidad","벨로시다드","속도"],
+// 자연과 재료
+["naturaleza","나투랄레사","자연"],["planta","플란타","식물"],["semilla","세미야","씨앗"],["raíz","라이스","뿌리"],["rama","라마","나뭇가지"],["tronco","트롱코","나무줄기"],
+["madera","마데라","목재"],["arbusto","아르부스토","덤불"],["barro","바로","진흙"],["polvo","폴보","먼지"],["humo","우모","연기"],["sombra","솜브라","그림자"],
+["ola","올라","파도"],["arroyo","아로요","시냇물"],["cascada","카스카다","폭포"],["costa","코스타","해안"],["acantilado","아칸틸라도","절벽"],["roca","로카","바위"],
+["aire","아이레","공기"],["calor","칼로르","열기"],["vapor","바포르","증기"],["llama","야마","불꽃"],["ceniza","세니사","재"],["diamante","디아만테","다이아몬드"],
+["joya","호야","보석"],["hierro","이에로","철"],["metal","메탈","금속"],["plástico","플라스티코","플라스틱"],["goma","고마","고무"],["algodón","알고돈","솜"],
+["seda","세다","비단"],["lana","라나","양털"],["cuero","쿠에로","가죽"],["ladrillo","라드리요","벽돌"],["atardecer","아타르데세르","일몰"],["planeta","플라네타","행성"],
+// 동사 (초등)
+["estudiar","에스투디아르","공부하다"],["aprender","아프렌데르","배우다"],["enseñar","엔세냐르","가르치다"],["preguntar","프레군타르","묻다"],["responder","레스폰데르","대답하다"],["pensar","펜사르","생각하다"],
+["saber","사베르","알다"],["entender","엔텐데르","이해하다"],["recordar","레코르다르","기억하다"],["olvidar","올비다르","잊다"],["visitar","비시타르","방문하다"],["encontrar","엔콘트라르","만나다"],
+["esperar","에스페라르","기다리다"],["comprar","콤프라르","사다"],["vender","벤데르","팔다"],["pagar","파가르","지불하다"],["gastar","가스타르","(돈을) 쓰다"],["usar","우사르","사용하다"],
+["vestir","베스티르","입다"],["llevar","예바르","나르다"],["traer","트라에르","가져오다"],["enviar","엔비아르","보내다"],["hallar","아야르","찾다"],["perder","페르데르","잃다"],
+["ganar","가나르","이기다"],["empezar","엠페사르","시작하다"],["terminar","테르미나르","끝내다"],["llegar","예가르","도착하다"],["salir","살리르","떠나다"],["quedarse","케다르세","머무르다"],
+["vivir","비비르","살다"],["mover","모베르","움직이다"],["viajar","비아하르","여행하다"],["hornear","오르네아르","(빵을) 굽다"],["cortar","코르타르","자르다"],["mezclar","메스클라르","섞다"],
+["freír","프레이르","튀기다"],["hervir","에르비르","끓이다"],["pelar","펠라르","껍질을 벗기다"],["escalar","에스칼라르","오르다"],["elegir","엘레히르","고르다"],["crecer","크레세르","자라다"],
+["alimentar","알리멘타르","먹이를 주다"],["oler","올레르","냄새 맡다"],["tocar","토카르","만지다"],["sentir","센티르","느끼다"],["escuchar","에스쿠차르","귀 기울여 듣다"],["relatar","렐라타르","말해 주다"],
+["llamar","야마르","부르다"],["gritar","그리타르","소리치다"],["susurrar","수수라르","속삭이다"],["aplaudir","아플라우디르","손뼉 치다"],["señalar","세냘라르","가리키다"],["mostrar","모스트라르","보여 주다"],
+["observar","옵세르바르","지켜보다"],["sostener","소스테네르","잡고 있다"],["soltar","솔타르","떨어뜨리다"],["girar","히라르","돌다"],["sacudir","사쿠디르","흔들다"],["golpear","골페아르","치다"],
+["patear","파테아르","발로 차다"],["rodar","로다르","구르다"],["seguir","세기르","따라가다"],["esconder","에스콘데르","숨다"],["contar","콘타르","수를 세다"],["adivinar","아디비나르","추측하다"],
+["deletrear","델레트레아르","철자를 말하다"],["repetir","레페티르","반복하다"],["practicar","프락티카르","연습하다"],["intentar","인텐타르","노력하다"],["pasar","파사르","통과하다"],["entrar","엔트라르","들어가다"],
+["volver","볼베르","돌아오다"],["bienvenido","비엔베니도","환영합니다"],["bromear","브로메아르","농담하다"],["pelear","펠레아르","싸우다"],["prometer","프로메테르","약속하다"],["guardar","과르다르","지키다"],
+["romper","롬페르","깨뜨리다"],["arreglar","아레글라르","고치다"],["construir","콘스트루이르","짓다"],["cavar","카바르","파다"],["doblar","도블라르","접다"],["colgar","콜가르","걸다"],
+["poner","포네르","놓다"],["conseguir","콘세기르","얻다"],["hacerse","아세르세","~이 되다"],["cambiar","캄비아르","바꾸다"],["partir","파르티르","출발하다"],["acabar","아카바르","끝나다"],
+["despertar","데스페르타르","잠에서 깨다"],["descansar","데스칸사르","쉬다"],["apresurarse","아프레수라르세","서두르다"],["preocuparse","프레오쿠파르세","걱정하다"],["necesitar","네세시타르","필요하다"],["desear","데세아르","바라다"],
+["soñar","소냐르","꿈꾸다"],["planear","플라네아르","계획하다"],["invitar","인비타르","초대하다"],["compartir","콤파르티르","나누다"],["alquilar","알킬라르","빌리다(임대)"],["prestar","프레스타르","빌려주다"],
+["sonar","소나르","(종이) 울리다"],["empacar","엠파카르","짐을 싸다"],["atar","아타르","묶다"],["casarse","카사르세","결혼하다"],["salvar","살바르","구하다"],["bloquear","블로케아르","잠그다"],
+["odiar","오디아르","미워하다"],["trabajar","트라바하르","일하다"],["envolver","엔볼베르","포장하다"],["morder","모르데르","물다"],["masticar","마스티카르","씹다"],["tragar","트라가르","삼키다"],
+["lamer","라메르","핥다"],["soplar","소플라르","입으로 불다"],["asentir","아센티르","끄덕이다"],["estirar","에스티라르","늘이다"],["curvar","쿠르바르","구부리다"],["gatear","가테아르","기어가다"],
+["resbalar","레스발라르","미끄러지다"],["acostarse","아코스타르세","눕다"],["arder","아르데르","불타다"],["derretir","데레티르","녹다"],["congelar","콩헬라르","얼다"],["brillar","브리야르","빛나다"],
+["flotar","플로타르","물에 뜨다"],["hundir","운디르","가라앉다"],["verter","베르테르","붓다"],["derramar","데라마르","쏟다"],
+// 형용사와 부사 (초등)
+["fácil","파실","쉬운"],["difícil","디피실","어려운"],["correcto","코렉토","옳은"],["incorrecto","인코렉토","틀린"],["igual","이구알","같은"],["diferente","디페렌테","다른"],
+["temprano","템프라노","이른"],["tardío","타르디오","늦은"],["ocupado","오쿠파도","바쁜"],["libre","리브레","자유로운"],["barato","바라토","값싼"],["caro","카로","비싼"],
+["rico","리코","부유한"],["pobre","포브레","가난한"],["seguro","세구로","안전한"],["peligroso","펠리그로소","위험한"],["famoso","파모소","유명한"],["popular","포풀라르","인기 있는"],
+["listo","리스토","똑똑한"],["sabio","사비오","지혜로운"],["tonto","톤토","어리석은"],["gracioso","그라시오소","웃긴"],["aburrido","아부리도","지루한"],["interesante","인테레산테","흥미로운"],
+["emocionante","에모시오난테","신나는"],["aterrador","아테라도르","무서운"],["valiente","발리엔테","용감한"],["tímido","티미도","수줍은"],["perezoso","페레소소","게으른"],["cuidadoso","쿠이다도소","조심하는"],
+["amistoso","아미스토소","다정한"],["solitario","솔리타리오","외로운"],["contento","콘텐토","기쁜"],["sorprendido","소르프렌디도","놀란"],["emocionado","에모시오나도","흥분한"],["orgulloso","오르구요소","자랑스러운"],
+["asustado","아수스타도","두려워하는"],["pesado","페사도","무거운"],["grueso","그루에소","두꺼운"],["delgado","델가도","얇은"],["gordo","고르도","뚱뚱한"],["ancho","안초","넓은"],
+["estrecho","에스트레초","좁은"],["profundo","프로푼도","깊은"],["superficial","수페르피시알","얕은"],["brillante","브리얀테","밝은"],["oscuro","오스쿠로","어두운"],["colorido","콜로리도","알록달록한"],
+["redondo","레돈도","둥근"],["afilado","아필라도","날카로운"],["recto","렉토","곧은"],["rizado","리사도","곱슬곱슬한"],["liso","리소","매끄러운"],["bullicioso","부이시오소","떠들썩한"],
+["hermoso","에르모소","아름다운"],["feo","페오","못생긴"],["guapo","과포","잘생긴"],["ingenioso","잉헤니오소","영리한"],["apacible","아파시블레","온화한"],["afortunado","아포르투나도","운이 좋은"],
+["real","레알","진짜의"],["verdadero","베르다데로","사실인"],["falso","팔소","거짓의"],["especial","에스페시알","특별한"],["raro","라로","이상한"],["maravilloso","마라비요소","훌륭한"],
+["grandioso","그란디오소","위대한"],["bien","비엔","괜찮은(잘)"],["cierto","시에르토","확실한"],["preparado","프레파라도","준비된"],["juntos","훈토스","함께"],["solo","솔로","혼자"],
+["siempre","시엠프레","항상"],["a veces","아 베세스","가끔"],["a menudo","아 메누도","자주"],["nunca","눙카","결코 ~않다"],["otra vez","오트라 베스","다시"],["pronto","프론토","곧"],
+["ahora","아오라","지금"],["aquí","아키","여기"],["allí","아이","저기"],["muy","무이","매우"],["realmente","레알멘테","정말로"],
+// 위치와 수량
+["sobre","소브레","~위에"],["debajo","데바호","~아래에"],["detrás","데트라스","~뒤에"],["entre","엔트레","~사이에"],["cerca","세르카","가까이에"],["lejos","레호스","멀리"],
+["dentro","덴트로","안쪽"],["fuera","푸에라","바깥쪽"],["arriba","아리바","위로"],["abajo","아바호","아래로"],["izquierda","이스키에르다","왼쪽"],["derecha","데레차","오른쪽"],
+["delantera","델란테라","앞쪽"],["cima","시마","꼭대기"],["fondo","폰도","맨 아래"],["medio","메디오","가운데"],["centro","센트로","중심"],["lado","라도","옆면"],
+["cien","시엔","백(100)"],["mil","밀","천(1000)"],["millón","미욘","백만"],["cero","세로","영(0)"],["primero","프리메로","첫 번째"],["tercero","테르세로","세 번째"],
+["último","울티모","마지막의"],["próximo","프록시모","다음의"],["cada","카다","각각의"],["todo","토도","전부"],["muchos","무초스","(수가) 많은"],["poco","포코","적은"],
+["algunos","알구노스","약간의"],["ambos","암보스","둘 다"],["una vez","우나 베스","한 번"],["dos veces","도스 베세스","두 번"],["todos","토도스","모든 사람"],["algo","알고","어떤 것"],
+["nada","나다","아무것도 아닌 것"],["quizás","키사스","아마도"],["antes","안테스","~전에"],["después","데스푸에스","~후에"],["acerca","아세르카","~에 대하여"],
+// 옷과 액세서리
+["ropa","로파","옷"],["chaqueta","차케타","재킷"],["suéter","수에테르","스웨터"],["chaleco","찰레코","조끼"],["vaqueros","바케로스","청바지"],["bermudas","베르무다스","반바지"],
+["blusa","블루사","블라우스"],["bufanda","부판다","목도리"],["cinturón","신투론","허리띠"],["corbata","코르바타","넥타이"],["bolsillo","볼시요","주머니"],["cremallera","크레마예라","지퍼"],
+["botas","보타스","장화"],["zapatillas","사파티야스","운동화"],["pantuflas","판투플라스","실내화"],["sandalias","산달리아스","샌들"],["gafas","가파스","안경"],["lentes","렌테스","선글라스"],
+["collar","코야르","목걸이"],["pulsera","풀세라","팔찌"],["pendiente","펜디엔테","귀걸이"],["cartera","카르테라","지갑"],["bolso","볼소","핸드백"],["impermeable","임페르메아블레","우비"],
+["bañador","바냐도르","수영복"],["pijama","피하마","잠옷"],["delantal","델란탈","앞치마"],["mascarilla","마스카리야","마스크"],
+// 생활과 기타 명사
+["dinero","디네로","돈"],["moneda","모네다","동전"],["precio","프레시오","가격"],["rebaja","레바하","할인 판매"],["efectivo","에펙티보","현금"],["cheque","체케","수표"],
+["sello","세요","우표"],["paquete","파케테","소포"],["buzón","부손","우편함"],["mensaje","멘사헤","메시지"],["secreto","세크레토","비밀"],["idea","이데아","아이디어"],
+["suerte","수에르테","행운"],["diversión","디베르시온","재미"],["alegría","알레그리아","기쁨"],["vida","비다","삶"],["edad","에다드","나이"],["futuro","푸투로","미래"],
+["pasado","파사도","과거"],["guerra","게라","전쟁"],["paz","파스","평화"],["bandera","반데라","깃발"],["puntuación","푼투아시온","점수"],["gol","골","골(득점)"],
+["agujero","아구헤로","구멍"],["línea","리네아","선(줄)"],["punto","푼토","점"],["forma","포르마","모양"],["tamaño","타마뇨","크기"],["círculo","시르쿨로","원(동그라미)"],
+["triángulo","트리앙굴로","삼각형"],["cuadrado","콰드라도","정사각형"],["ejemplo","에헴플로","예시"],["manera","마네라","방법"],["cosa","코사","물건"],["parte","파르테","부분"],
+["pedazo","페다소","조각"],["mitad","미타드","절반"],["par","파르","한 쌍"],["lista","리스타","목록"],["norma","노르마","규칙"],["pista","피스타","힌트"],
+["paso","파소","걸음"],["hábito","아비토","습관"],["modales","모달레스","예절"],["idioma","이디오마","언어"],["corona","코로나","왕관"],["espada","에스파다","검"],
+["flecha","플레차","화살"],["arco","아르코","활"],["escudo","에스쿠도","방패"],["tesoro","테소로","보물"],["aventura","아벤투라","모험"],["fantasma","판타스마","유령"],
+["gigante","히간테","거인"],["hada","아다","요정"],["brujo","브루호","마법사"],["bruja","브루하","마녀"],["ángel","앙헬","천사"],["sentimiento","센티미엔토","감정"],
+["ira","이라","분노"],["miedo","미에도","두려움"],["sorpresa","소르프레사","놀라움"],["apuro","아푸로","곤란"],["error","에로르","실수"],["ruido","루이도","소음"],
+["sonido","소니도","소리"],["mente","멘테","마음"],["ducha","두차","샤워(목욕)"],["siesta","시에스타","낮잠"],["diario","디아리오","일기"],["correo","코레오","이메일(우편)"],
+["móvil","모빌","스마트폰"],["máquina","마키나","기계"],["campana","캄파나","종"],["alarma","알라르마","알람"],["horario","오라리오","일정"],["reunión","레우니온","회의"],
+["compras","콤프라스","쇼핑"],["cliente","클리엔테","고객"],["petardo","페타르도","폭죽"],["desfile","데스필레","행진"],["concierto","콘시에르토","콘서트"],["escenario","에세나리오","무대"],
+["banda","반다","악단"],["fila","필라","줄(열)"],["presente","프레센테","현재"],["Corea","코레아","한국"],["América","아메리카","미국"],["China","치나","중국"],
+["Japón","하폰","일본"],["Inglaterra","잉글라테라","영국"],["España","에스파냐","스페인"],["coreano","코레아노","한국어"],["chino","치노","중국어"],["japonés","하포네스","일본어"],
+["español","에스파뇰","스페인어"],["sótano","소타노","지하실"],["pasillo","파시요","복도"],["timbre","팀브레","초인종"],["grifo","그리포","수도꼭지"],["enchufe","엔추페","플러그"],
+["cartel","카르텔","포스터"],["muro","무로","담벼락"],["azotea","아소테아","옥상"],["farol","파롤","가로등"],["colchón","콜촌","매트리스"],["cuna","쿠나","아기 침대"],
+],
+/* ---------------- Lv3 : 중학생 ---------------- */
+3:[
+// A-B
+["habilidad","아빌리다드","능력"],["capaz","카파스","유능한"],["extranjero","엑스트랑헤로","외국의"],["ausente","아우센테","결석한"],["acento","아센토","억양"],["aceptar","아셉타르","받아들이다"],
+["acceso","악세소","접근"],["accidente","악시덴테","사고"],["acompañar","아콤파냐르","동행하다"],["según","세군","~에 따르면"],["cuenta","쿠엔타","계좌"],["preciso","프레시소","정확한"],
+["lograr","로그라르","성취하다"],["actuar","악투아르","행동하다"],["acción","악시온","행동"],["activo","악티보","활동적인"],["actividad","악티비다드","활동"],["actual","악투알","현재의"],
+["en realidad","엔 레알리다드","사실은"],["añadir","아냐디르","더하다"],["suma","수마","합계"],["admirar","아드미라르","감탄하다"],["admitir","아드미티르","인정하다"],["adoptar","아돕타르","입양하다"],
+["avanzar","아반사르","전진하다"],["ventaja","벤타하","유리한 점"],["anunciar","아눈시아르","발표하다"],["consejo","콘세호","조언"],["aconsejar","아콘세하르","조언하다"],["afectar","아펙타르","영향을 미치다"],
+["permitirse","페르미티르세","여유가 되다"],["luego","루에고","나중에"],["contra","콘트라","~에 반대하여"],["agencia","아헨시아","대행사"],["agente","아헨테","대리인"],["agresivo","아그레시보","공격적인"],
+["hace","아세","~전에"],["acordar","아코르다르","동의하다"],["acuerdo","아쿠에르도","합의"],["adelante","아델란테","앞쪽에"],["ayuda","아유다","원조(도움)"],["objetivo","오브헤티보","목표"],
+["aerolínea","아에롤리네아","항공사"],["extraterrestre","엑스트라테레스트레","외계인"],["parecido","파레시도","비슷한"],["vivo","비보","살아 있는"],["permitir","페르미티르","허락하다"],["casi","카시","거의"],
+["ya","야","이미"],["también","탐비엔","또한"],["aunque","아운케","비록 ~이지만"],["asombroso","아솜브로소","놀라운"],["ambición","암비시온","야망"],["cantidad","칸티다드","양(수량)"],
+["divertir","디베르티르","즐겁게 하다"],["analizar","아날리사르","분석하다"],["antepasado","안테파사도","조상"],["antiguo","안티구오","고대의"],["molestar","몰레스타르","귀찮게 하다"],["anual","아누알","해마다의"],
+["otro","오트로","또 다른"],["ansioso","안시오소","불안한"],["cualquiera","콸키에라","누구든지"],["aparte","아파르테","떨어져"],["disculparse","디스쿨파르세","사과하다"],["disculpa","디스쿨파","사과"],
+["aparecer","아파레세르","나타나다"],["apariencia","아파리엔시아","외모"],["solicitar","솔리시타르","지원하다"],["cita","시타","약속(예약)"],["agradecer","아그라데세르","고마워하다"],["acercarse","아세르카르세","다가가다"],
+["apropiado","아프로피아도","적절한"],["aprobar","아프로바르","승인하다"],["zona","소나","지역(구역)"],["discutir","디스쿠티르","말다툼하다"],["argumento","아르구멘토","논거"],["surgir","수르히르","발생하다"],
+["ejército","에헤르시토","군대"],["alrededor","알레데도르","주위에"],["ordenar","오르데나르","정리하다"],["arrestar","아레스타르","체포하다"],["llegada","예가다","도착"],["artículo","아르티쿨로","기사"],
+["dormido","도르미도","잠든"],["aspecto","아스펙토","측면"],["asistir","아시스티르","참석하다"],["suponer","수포네르","가정하다"],["atleta","아틀레타","운동선수"],["atmósfera","아트모스페라","대기(분위기)"],
+["adjuntar","아드훈타르","붙이다"],["atacar","아타카르","공격하다"],["intento","인텐토","시도"],["atención","아텐시온","주의(집중)"],["actitud","악티투드","태도"],["atraer","아트라에르","끌어당기다"],
+["atractivo","아트락티보","매력적인"],["audiencia","아우디엔시아","관객"],["autor","아우토르","저자"],["automático","아우토마티코","자동의"],["disponible","디스포니블레","이용 가능한"],["avenida","아베니다","대로"],
+["promedio","프로메디오","평균"],["evitar","에비타르","피하다"],["despierto","데스피에르토","깨어 있는"],["consciente","콘시엔테","의식하는"],["estupendo","에스투펜도","굉장한"],["horrible","오리블레","끔찍한"],
+["torpe","토르페","서투른"],["equilibrio","에킬리브리오","균형"],["desnudo","데스누도","벌거벗은"],["ganga","강가","싼 물건"],["ladrar","라드라르","짖다"],["base","바세","기초"],
+["básico","바시코","기본적인"],["batalla","바타야","전투"],["vencer","벤세르","물리치다"],["rogar","로가르","간청하다"],["comportarse","콤포르타르세","예의 바르게 행동하다"],["conducta","콘둑타","행실"],
+["ser","세르","존재(이다)"],["creencia","크레엔시아","신념"],["creer","크레에르","믿다"],["pertenecer","페르테네세르","속하다"],["beneficio","베네피시오","이익"],["además","아데마스","게다가"],
+["biología","비올로히아","생물학"],["nacimiento","나시미엔토","탄생"],["culpar","쿨파르","탓하다"],["culpa","쿨파","잘못(탓)"],["bendecir","벤데시르","축복하다"],["ciego","시에고","눈이 먼"],
+["obstruir","옵스트루이르","막다"],["florecer","플로레세르","꽃이 피다"],["tabla","타블라","판자"],["audaz","아우다스","대담한"],["bomba","봄바","폭탄"],["frontera","프론테라","국경"],
+["jefe","헤페","우두머리(상사)"],["rebotar","레보타르","튀어 오르다"],["freno","프레노","제동 장치"],["marca","마르카","상표(표시)"],["respirar","레스피라르","숨 쉬다"],["brisa","브리사","산들바람"],
+["novia","노비아","신부(여자친구)"],["breve","브레베","간단한"],["amplio","암플리오","폭넓은"],["transmitir","트란스미티르","방송하다"],["burbuja","부르부하","거품"],["presupuesto","프레수푸에스토","예산"],
+["bicho","비초","벌레(작은 곤충)"],["toro","토로","황소"],["acosar","아코사르","괴롭히다"],["chocar","초카르","충돌하다"],["manojo","마노호","다발"],["carga","카르가","부담(화물)"],
+["estallar","에스타야르","터지다"],["enterrar","엔테라르","묻다(매장)"],["negocio","네고시오","사업"],
+// C
+["jaula","하울라","새장"],["calcular","칼쿨라르","계산하다"],["sereno","세레노","침착한"],["campaña","캄파냐","캠페인"],["cancelar","칸셀라르","취소하다"],["cáncer","칸세르","암"],
+["capital","카피탈","수도"],["capturar","캅투라르","붙잡다"],["carbono","카르보노","탄소"],["cuidado","쿠이다도","보살핌(주의)"],["carro","카로","수레"],["tallar","타야르","조각하다"],
+["caso","카소","경우"],["casual","카수알","격식 없는"],["categoría","카테고리아","범주"],["ganado","가나도","소 떼"],["causa","카우사","원인"],["celebrar","셀레브라르","축하하다"],
+["celebridad","셀레브리다드","유명 인사"],["célula","셀룰라","세포"],["central","센트랄","중앙의"],["siglo","시글로","세기(100년)"],["ceremonia","세레모니아","의식(행사)"],["ciertamente","시에르타멘테","확실히"],
+["cadena","카데나","사슬"],["desafío","데사피오","도전"],["oportunidad","오포르투니다드","기회"],["capítulo","카피툴로","장(챕터)"],["personaje","페르소나헤","등장인물"],["carácter","카락테르","성격"],
+["tarifa","타리파","요금"],["caridad","카리다드","자선"],["encanto","엔칸토","매력"],["gráfico","그라피코","도표"],["perseguir","페르세기르","뒤쫓다"],["charlar","차를라르","수다 떨다"],
+["engañar","엔가냐르","속이다"],["comprobar","콤프로바르","확인하다"],["animar","아니마르","응원하다(격려)"],["químico","키미코","화학 물질"],["química","키미카","화학"],["infancia","인판시아","어린 시절"],
+["elección","엘렉시온","선택(선거)"],["escoger","에스코헤르","선택하다"],["picar","피카르","잘게 썰다"],["ciudadano","시우다다노","시민"],["civil","시빌","시민의"],["afirmar","아피르마르","주장하다"],
+["clásico","클라시코","고전적인"],["dependiente","데펜디엔테","점원"],["clic","클릭","클릭"],["clínica","클리니카","진료소"],["armario","아르마리오","옷장"],["tela","텔라","천(직물)"],
+["carbón","카르본","석탄"],["código","코디고","암호"],["derrumbarse","데룸바르세","무너지다"],["colega","콜레가","동료"],["coleccionar","콜렉시오나르","모으다"],["colección","콜렉시온","수집품"],
+["universidad","우니베르시다드","대학교"],["combinar","콤비나르","결합하다"],["comedia","코메디아","희극"],["consolar","콘솔라르","위로하다"],["cómodo","코모도","편안한"],["mandar","만다르","명령하다"],
+["comentario","코멘타리오","논평"],["comercial","코메르시알","상업의"],["común","코문","흔한"],["comunicar","코무니카르","의사소통하다"],["comunidad","코무니다드","공동체"],["comparar","콤파라르","비교하다"],
+["competir","콤페티르","경쟁하다"],["competencia","콤페텐시아","경쟁(대회)"],["quejarse","케하르세","불평하다"],["completar","콤플레타르","완성하다"],["completo","콤플레토","완전한"],["complejo","콤플레호","복잡한"],
+["componer","콤포네르","작곡하다"],["concentrarse","콘센트라르세","집중하다"],["concepto","콘셉토","개념"],["preocupación","프레오쿠파시온","걱정(관심사)"],["concluir","콩클루이르","결론짓다"],["conclusión","콩클루시온","결론"],
+["condición","콘디시온","상태(조건)"],["confianza","콘피안사","자신감(신뢰)"],["confiado","콘피아도","자신 있는"],["confirmar","콘피르마르","확인해 주다"],["conflicto","콘플릭토","갈등"],["confundir","콘푼디르","혼란스럽게 하다"],
+["felicitar","펠리시타르","축하 인사를 하다"],["conectar","코넥타르","연결하다"],["considerar","콘시데라르","고려하다"],["consistir","콘시스티르","구성되다"],["constante","콘스탄테","끊임없는"],["construcción","콘스트룩시온","건설"],
+["consumir","콘수미르","소비하다"],["contacto","콘탁토","연락"],["contener","콘테네르","담고 있다"],["contenido","콘테니도","내용물"],["concurso","콘쿠르소","대회(콘테스트)"],["contexto","콘텍스토","맥락"],
+["continuar","콘티누아르","계속하다"],["contrato","콘트라토","계약"],["contraste","콘트라스테","대조"],["contribuir","콘트리부이르","기여하다"],["controlar","콘트롤라르","통제하다"],["conveniente","콘베니엔테","편리한"],
+["conversación","콘베르사시온","대화"],["convencer","콘벤세르","설득하다"],["cooperar","코오페라르","협력하다"],["copiar","코피아르","복사하다"],["núcleo","누클레오","핵심"],["costar","코스타르","비용이 들다"],
+["disfraz","디스프라스","의상(변장)"],["cabaña","카바냐","오두막"],["coraje","코라헤","용기"],["valor","발로르","가치"],["curso","쿠르소","과정"],["tribunal","트리부날","법정"],
+["cubrir","쿠브리르","덮다"],["cobarde","코바르데","겁쟁이"],["grieta","그리에타","금(틈)"],["artesanía","아르테사니아","공예"],["loco","로코","미친 듯한"],["crema","크레마","크림"],
+["crear","크레아르","창조하다"],["creativo","크레아티보","창의적인"],["criatura","크리아투라","생물"],["crédito","크레디토","신용"],["tripulación","트리풀라시온","승무원"],["crimen","크리멘","범죄"],
+["criminal","크리미날","범죄자"],["crisis","크리시스","위기"],["crítico","크리티코","비평가"],["cosecha","코세차","수확(농작물)"],["cruzar","크루사르","건너다"],["abarrotado","아바로타도","붐비는"],
+["cruel","크루엘","잔인한"],["aplastar","아플라스타르","으스러뜨리다"],["cultura","쿨투라","문화"],["curar","쿠라르","치료하다"],["curioso","쿠리오소","호기심 많은"],["curva","쿠르바","곡선"],
+["cojín","코힌","방석"],["costumbre","코스툼브레","관습"],["ciclo","시클로","순환"],
+// D
+["diariamente","디아리아멘테","매일"],["cotidiano","코티디아노","일상의"],["presa","프레사","댐(먹잇감)"],["daño","다뇨","손상"],["dañar","다냐르","손상시키다"],["peligro","펠리그로","위험"],
+["atreverse","아트레베르세","감히 ~하다"],["datos","다토스","자료"],["madrugada","마드루가다","이른 새벽"],["sordo","소르도","귀가 먼"],["trato","트라토","거래(대우)"],["querido","케리도","소중한"],
+["muerte","무에르테","죽음"],["debate","데바테","토론"],["deuda","데우다","빚"],["década","데카다","10년"],["decidir","데시디르","결정하다"],["decisión","데시시온","결정"],
+["declarar","데클라라르","선언하다"],["declaración","데클라라시온","선언"],["decorar","데코라르","장식하다"],["decoración","데코라시온","장식"],["disminuir","디스미누이르","감소하다"],["hazaña","아사냐","위업(행위)"],
+["derrotar","데로타르","패배시키다"],["derrota","데로타","패배"],["defender","데펜데르","방어하다"],["defensa","데펜사","방어"],["definir","데피니르","정의하다"],["definición","데피니시온","정의"],
+["retrasar","레트라사르","미루다"],["borrar","보라르","삭제하다"],["delicado","델리카도","섬세한"],["deleite","델레이테","큰 기쁨"],["entregar","엔트레가르","배달하다"],
+["entrega","엔트레가","배달"],["exigir","엑시히르","요구하다"],["democracia","데모크라시아","민주주의"],["negar","네가르","부인하다"],["departamento","데파르타멘토","부서"],["depender","데펜데르","의존하다"],
+["deprimir","데프리미르","우울하게 하다"],["profundidad","프로푼디다드","깊이"],["describir","데스크리비르","묘사하다"],["descripción","데스크립시온","묘사(설명)"],["diseñar","디세냐르","설계하다"],["diseño","디세뇨","설계(디자인)"],
+["deseo","데세오","욕구(소원)"],["a pesar de","아 페사르 데","~에도 불구하고"],["destino","데스티노","목적지(운명)"],["destruir","데스트루이르","파괴하다"],["detalle","데타예","세부 사항"],["detectar","데텍타르","감지하다"],
+["detective","데텍티베","탐정"],["determinar","데테르미나르","결심하다"],["desarrollar","데사로야르","발전시키다"],["desarrollo","데사로요","발전"],["dispositivo","디스포시티보","장치"],["diálogo","디알로고","대화문"],
+["dieta","디에타","식단"],["diferencia","디페렌시아","차이"],["aplicado","아플리카도","성실한"],["directo","디렉토","직접적인"],["rumbo","룸보","방향"],["director","디렉토르","감독"],
+["discrepar","디스크레파르","동의하지 않다"],["desaparecer","데사파레세르","사라지다"],["decepcionar","데셉시오나르","실망시키다"],["decepción","데셉시온","실망"],["desastre","데사스트레","재난"],["descuento","데스쿠엔토","할인"],
+["descubrir","데스쿠브리르","발견하다"],["descubrimiento","데스쿠브리미엔토","발견"],["enfermedad","엔페르메다드","질병"],["exhibir","엑시비르","전시하다"],["distancia","디스탄시아","거리(간격)"],["perturbar","페르투르바르","방해하다"],
+["dividir","디비디르","나누다"],["mareado","마레아도","어지러운"],["documento","도쿠멘토","문서"],["donar","도나르","기부하다"],["donación","도나시온","기부(금)"],["doble","도블레","두 배의"],
+["dudar","두다르","의심하다"],["duda","두다","의심"],["docena","도세나","12개 한 묶음"],["arrastrar","아라스트라르","끌다"],["drama","드라마","드라마"],["dramático","드라마티코","극적인"],
+["ahogarse","아오가르세","물에 빠지다"],["droga","드로가","약물"],["debido","데비도","예정된(~때문에)"],["soso","소소","따분한(밍밍한)"],["deber","데베르","의무"],
+// E
+["entusiasta","엔투시아스타","열망하는"],["terremoto","테레모토","지진"],["este","에스테","동쪽"],["económico","에코노미코","경제의"],["economía","에코노미아","경제"],["borde","보르데","가장자리"],
+["editar","에디타르","편집하다"],["editor","에디토르","편집자"],["educar","에두카르","교육하다"],["educación","에두카시온","교육"],["efecto","에펙토","효과"],["eficaz","에피카스","효과적인"],
+["eficiente","에피시엔테","효율적인"],["esfuerzo","에스푸에르소","노력"],["mayor","마요르","나이가 더 많은"],["electricidad","엘렉트리시다드","전기"],["eléctrico","엘렉트리코","전기의"],["electrónico","엘렉트로니코","전자의"],
+["elemento","엘레멘토","요소"],["elemental","엘레멘탈","초보의(기본의)"],["avergonzar","아베르곤사르","당황하게 하다"],["emergencia","에메르헨시아","비상사태"],["emoción","에모시온","감정(정서)"],["emocional","에모시오날","감정적인"],
+["emperador","엠페라도르","황제"],["enfatizar","엔파티사르","강조하다"],["imperio","임페리오","제국"],["emplear","엠플레아르","고용하다"],["empleado","엠플레아도","직원"],["enemigo","에네미고","적"],
+["enérgico","에네르히코","활기찬"],["energía","에네르히아","에너지"],["disfrutar","디스프루타르","즐기다"],["enorme","에노르메","거대한"],["suficiente","수피시엔테","충분한"],["asegurar","아세구라르","보장하다"],
+["entretener","엔트레테네르","즐겁게 해 주다"],["entretenimiento","엔트레테니미엔토","오락"],["entero","엔테로","전체의"],["entrada","엔트라다","입구(입장)"],["medio ambiente","메디오 암비엔테","환경"],["ambiental","암비엔탈","환경의"],
+["envidiar","엔비디아르","부러워하다"],["envidia","엔비디아","부러움"],["episodio","에피소디오","일화"],["igualdad","이구알다드","평등"],["equipamiento","에키파미엔토","장비"],["era","에라","시대"],
+["escapar","에스카파르","탈출하다"],["especialmente","에스페시알멘테","특히"],["ensayo","엔사요","수필(연습)"],["esencial","에센시알","필수적인"],["establecer","에스타블레세르","설립하다"],["estimar","에스티마르","추정하다"],
+["víspera","비스페라","전날 밤"],["incluso","잉클루소","심지어"],["evento","에벤토","행사"],["al final","알 피날","결국"],["evidencia","에비덴시아","증거"],["malvado","말바도","사악한"],
+["exacto","엑삭토","정확한(꼭 맞는)"],["exactamente","엑삭타멘테","정확히"],["examinar","엑사미나르","검사하다"],["excelente","엑셀렌테","훌륭한"],["excepto","엑셉토","~을 제외하고"],["excepción","엑셉시온","예외"],
+["intercambiar","인테르캄비아르","교환하다"],["excusa","엑스쿠사","변명"],["exhibición","엑시비시온","전시회"],["existir","엑시스티르","존재하다"],["existencia","엑시스텐시아","존재함"],["salida","살리다","출구"],
+["expandir","엑스판디르","확장하다"],["expectativa","엑스펙타티바","기대"],["gasto","가스토","지출"],["experiencia","엑스페리엔시아","경험"],["experimento","엑스페리멘토","실험"],["experto","엑스페르토","전문가"],
+["explicar","엑스플리카르","설명하다"],["explicación","엑스플리카시온","설명"],["explotar","엑스플로타르","폭발하다"],["explorar","엑스플로라르","탐험하다"],["explosión","엑스플로시온","폭발"],["exportar","엑스포르타르","수출하다"],
+["exponer","엑스포네르","드러내다"],["expresar","엑스프레사르","표현하다"],["expresión","엑스프레시온","표현"],["extender","엑스텐데르","연장하다"],["extensión","엑스텐시온","정도(범위)"],["extraordinario","엑스트라오르디나리오","비범한"],
+["extremo","엑스트레모","극단적인"],["extremadamente","엑스트레마다멘테","극도로"],["vista","비스타","시력(전망)"],
+// F
+["fábula","파불라","우화"],["hecho","에초","사실"],["factor","팍토르","요인"],["desvanecerse","데스바네세르세","희미해지다"],["fracasar","프라카사르","실패하다"],["fracaso","프라카소","실패"],
+["desmayarse","데스마야르세","기절하다"],["justo","후스토","공정한"],["fe","페","믿음"],["familiar","파밀리아르","익숙한"],["elegante","엘레간테","우아한(화려한)"],["fantástico","판타스티코","환상적인"],
+["fantasía","판타시아","공상"],["despedida","데스페디다","작별"],["moda","모다","패션"],["abrochar","아브로차르","단단히 고정하다"],["favor","파보르","호의"],["favorito","파보리토","가장 좋아하는"],
+["rasgo","라스고","특징"],["cuota","쿠오타","수수료"],["femenino","페메니노","여성의"],["ficción","픽시온","소설(허구)"],["figura","피구라","수치(인물)"],["archivo","아르치보","파일"],
+["cine","시네","영화관"],["final","피날","마지막의"],["por fin","포르 핀","마침내"],["finanzas","피난사스","재정"],["firma","피르마","회사(서명)"],["puño","푸뇨","주먹"],
+["encajar","엔카하르","꼭 맞다"],["destello","데스테요","번쩍임"],["plano","플라노","평평한"],["flexible","플렉시블레","유연한"],["vuelo","부엘로","비행"],["fluir","플루이르","흐르다"],
+["aficionado","아피시오나도","애호가(팬)"],["bobo","보보","바보"],["forzar","포르사르","강요하다"],["pronóstico","프로노스티코","예보"],["forastero","포라스테로","외지인"],["para siempre","파라 시엠프레","영원히"],
+["perdonar","페르도나르","용서하다"],["formar","포르마르","형성하다"],["formal","포르말","격식을 차린"],["anterior","안테리오르","이전의"],["fórmula","포르물라","공식"],["afortunadamente","아포르투나다멘테","다행히"],
+["fortuna","포르투나","재산(운)"],["fósil","포실","화석"],["fundar","푼다르","설립하다(창립)"],["cimiento","시미엔토","토대"],["fuente","푸엔테","분수(원천)"],["marco","마르코","틀"],
+["libertad","리베르타드","자유"],["frecuentemente","프레쿠엔테멘테","빈번히"],["amistad","아미스타드","우정"],["asustar","아수스타르","겁먹게 하다"],["combustible","콤부스티블레","연료"],["función","푼시온","기능"],
+["fondos","폰도스","기금"],["fundamental","푼다멘탈","근본적인"],["funeral","푸네랄","장례식"],["muebles","무에블레스","가구"],
+// G-H
+["ganancia","가난시아","이득"],["galaxia","갈락시아","은하"],["galería","갈레리아","미술관"],["brecha","브레차","틈(격차)"],["recoger","레코헤르","줍다(거두다)"],["mirada","미라다","시선"],
+["género","헤네로","성별(장르)"],["gen","헨","유전자"],["general","헤네랄","일반적인"],["generalmente","헤네랄멘테","일반적으로"],["generación","헤네라시온","세대"],["generoso","헤네로소","너그러운"],
+["genio","헤니오","천재"],["geografía","헤오그라피아","지리학"],["gesto","헤스토","몸짓"],["vistazo","비스타소","흘낏 봄"],["global","글로발","세계적인"],["gloria","글로리아","영광"],
+["resplandor","레스플란도르","은은한 빛"],["mercancía","메르칸시아","상품"],["precioso","프레시오소","귀중한"],["gobernar","고베르나르","통치하다"],["gobierno","고비에르노","정부"],["gobernador","고베르나도르","주지사"],
+["agarrar","아가라르","움켜잡다"],["gradualmente","그라두알멘테","점차"],["graduarse","그라두아르세","졸업하다"],["graduación","그라두아시온","졸업"],["grano","그라노","곡물"],["majestuoso","마헤스투오소","웅장한"],
+["agradecido","아그라데시도","감사하는"],["tumba","툼바","무덤"],["gravedad","그라베다드","중력"],["codicioso","코디시오소","욕심 많은"],["invernadero","인베르나데로","온실"],["saludar","살루다르","인사하다"],
+["saludo","살루도","인사말"],["pena","페나","비탄(안타까움)"],["moler","몰레르","갈다"],["crecimiento","크레시미엔토","성장"],["garantía","가란티아","보증"],["guiar","기아르","안내하다"],
+["guía","기아","안내(가이드)"],["culpable","쿨파블레","유죄의"],["pistola","피스톨라","총"],["hábitat","아비타트","서식지"],["manejar","마네하르","다루다"],["suceder","수세데르","일어나다"],
+["felicidad","펠리시다드","행복"],["apenas","아페나스","거의 ~않다"],["perjudicar","페르후디카르","해치다"],["dañino","다니노","해로운"],["armonía","아르모니아","조화"],["severo","세베로","가혹한(엄한)"],
+["sanar","사나르","치유하다"],["paraíso","파라이소","천국"],["altura","알투라","높이(키)"],["útil","우틸","도움이 되는"],["patrimonio","파트리모니오","유산"],["vacilar","바실라르","망설이다"],
+["autopista","아우토피스타","고속도로"],["contratar","콘트라타르","채용하다"],["histórico","이스토리코","역사적인"],["sagrado","사그라도","신성한"],["honesto","오네스토","정직한"],["honestidad","오네스티다드","정직"],
+["honor","오노르","명예"],["horizonte","오리손테","수평선"],["horror","오로르","공포"],["sin embargo","신 엠바르고","그러나"],["humano","우마노","인간"],["humilde","우밀데","겸손한"],
+["húmedo","우메도","습한"],["humor","우모르","유머"],["humorístico","우모리스티코","익살스러운"],["cazar","카사르","사냥하다"],["huracán","우라칸","허리케인"],
+// I
+["ideal","이데알","이상적인"],["identificar","이덴티피카르","식별하다"],["identidad","이덴티다드","정체성"],["modismo","모디스모","관용구"],["ignorar","이그노라르","무시하다"],["ilegal","일레갈","불법의"],
+["ilustrar","일루스트라르","삽화를 그리다"],["imagen","이마헨","이미지"],["imaginación","이마히나시온","상상력"],["imaginar","이마히나르","상상하다"],["inmediato","인메디아토","즉각적인"],["inmediatamente","인메디아타멘테","즉시"],
+["impacto","임팍토","충격(영향)"],["importar","임포르타르","수입하다"],["importancia","임포르탄시아","중요성"],["importante","임포르탄테","중요한"],["imposible","임포시블레","불가능한"],["impresionar","임프레시오나르","감명을 주다"],
+["impresión","임프레시온","인상"],["impresionante","임프레시오난테","인상적인"],["mejorar","메호라르","개선하다"],["mejora","메호라","개선"],["incluir","잉클루이르","포함하다"],["ingreso","잉그레소","수입(소득)"],
+["aumentar","아우멘타르","증가하다"],["aumento","아우멘토","증가"],["increíble","잉크레이블레","믿을 수 없는"],["independencia","인데펜덴시아","독립"],["independiente","인데펜디엔테","독립적인"],["indicar","인디카르","나타내다"],
+["individuo","인디비두오","개인"],["industrial","인두스트리알","산업의"],["industria","인두스트리아","산업"],["infección","인펙시온","감염"],["influencia","인플루엔시아","영향"],["influir","인플루이르","영향을 주다"],
+["informar","인포르마르","알리다"],["información","인포르마시온","정보"],["ingrediente","잉그레디엔테","재료"],["herida","에리다","부상(상처)"],["interior","인테리오르","내부의"],["interno","인테르노","체내의"],
+["inocente","이노센테","무고한"],["insistir","인시스티르","고집하다"],["inspirar","인스피라르","영감을 주다"],["instalar","인스탈라르","설치하다"],["momento","모멘토","순간"],["en vez","엔 베스","대신에"],
+["instinto","인스틴토","본능"],["instrucción","인스트룩시온","지시(설명)"],["instrumento","인스트루멘토","악기(기구)"],["insultar","인술타르","모욕하다"],["inteligencia","인텔리헨시아","지능"],["inteligente","인텔리헨테","총명한"],
+["intención","인텐시온","의도"],["intenso","인텐소","강렬한"],["interactuar","인테락투아르","상호 작용하다"],["interés","인테레스","관심(이자)"],["internacional","인테르나시오날","국제적인"],["interrumpir","인테룸피르","가로막다"],
+["entrevista","엔트레비스타","면접(인터뷰)"],["presentar","프레센타르","소개하다(발표)"],["introducción","인트로둑시온","도입"],["invadir","인바디르","침략하다"],["inventar","인벤타르","발명하다"],["invento","인벤토","발명품"],
+["inventor","인벤토르","발명가"],["invertir","인베르티르","투자하다"],["investigar","인베스티가르","조사하다"],["investigación","인베스티가시온","연구(조사)"],["invitación","인비타시온","초대장"],["involucrar","인볼루크라르","관련시키다"],
+["asunto","아순토","쟁점(사안)"],["objeto","오브헤토","물체"],
+// J-K-L
+["cárcel","카르셀","감옥"],["mandíbula","만디불라","턱뼈"],["celoso","셀로소","질투하는"],["unirse","우니르세","가입하다"],["articulación","아르티쿨라시온","관절"],["reportero","레포르테로","리포터"],
+["travesía","트라베시아","긴 여행"],["juicio","후이시오","판단(재판)"],["justicia","후스티시아","정의"],["juvenil","후베닐","청소년의"],["entusiasmo","엔투시아스모","열광"],["reino","레이노","왕국"],
+["arrodillarse","아로디야르세","무릎을 꿇다"],["tejer","테헤르","뜨개질하다(짜다)"],["nudo","누도","매듭"],["conocimiento","코노시미엔토","지식"],["etiqueta","에티케타","라벨(표)"],["laboratorio","라보라토리오","실험실"],
+["carencia","카렌시아","부족"],["paisaje","파이사헤","풍경"],["carril","카릴","차선"],["regazo","레가소","무릎(윗부분)"],["láser","라세르","레이저"],["últimamente","울티마멘테","최근에"],
+["lanzamiento","란사미엔토","발사(출시)"],["lavandería","라반데리아","세탁소"],["ley","레이","법"],["césped","세스페드","잔디밭"],["capa","카파","층(망토)"],["liderar","리데라르","이끌다"],
+["fuga","푸가","누출(탈출)"],["apoyarse","아포야르세","기대다"],["brincar","브링카르","도약하다"],["conferencia","콘페렌시아","강연(회의)"],["legal","레갈","합법적인"],["leyenda","레옌다","전설"],
+["ocio","오시오","여가"],["longitud","롱히투드","길이"],["nivel","니벨","수준"],["licencia","리센시아","면허"],["tapa","타파","뚜껑"],["elevar","엘레바르","들어 올리다"],
+["probable","프로바블레","있음직한"],["límite","리미테","한계"],["enlace","엔라세","연결(링크)"],["líquido","리키도","액체"],["literatura","리테라투라","문학"],["animado","아니마도","활기 넘치는"],
+["cargar","카르가르","싣다"],["préstamo","프레스타모","대출"],["local","로칼","지역의"],["localizar","로칼리사르","위치를 찾다"],["ubicación","우비카시온","위치"],["lógica","로히카","논리"],
+["flojo","플로호","느슨한"],["pérdida","페르디다","손실"],["bajar","바하르","낮추다(내리다)"],["leal","레알","충성스러운"],["equipaje","에키파헤","짐(수하물)"],["pulmón","풀몬","폐"],
+["lujo","루호","사치"],
+// M
+["imán","이만","자석"],["principal","프린시팔","주요한(교장)"],["principalmente","프린시팔멘테","주로"],["mantener","만테네르","유지하다"],["masculino","마스쿨리노","남성의"],["mamífero","마미페로","포유류"],
+["administrar","아드미니스트라르","관리하다"],["gerente","헤렌테","관리자"],["humanidad","우마니다드","인류"],["fabricar","파브리카르","제조하다"],["mármol","마르몰","대리석"],["marino","마리노","바다의"],
+["matrimonio","마트리모니오","결혼"],["masa","마사","덩어리(반죽)"],["dominar","도미나르","숙달하다(지배)"],["material","마테리알","재료(물질)"],["maduro","마두로","성숙한"],["máximo","막시모","최대의"],
+["alcalde","알칼데","시장(직책)"],["pradera","프라데라","초원"],["significar","시그니피카르","의미하다"],["significado","시그니피카도","의미"],["mientras tanto","미엔트라스 탄토","그동안에"],["medir","메디르","측정하다"],
+["medida","메디다","측정(조치)"],["mecánico","메카니코","정비사"],["medios","메디오스","대중 매체"],["mediano","메디아노","중간의"],["memorizar","메모리사르","암기하다"],["memoria","메모리아","기억"],
+["mental","멘탈","정신의"],["mencionar","멘시오나르","언급하다"],["comerciante","코메르시안테","상인"],["alegre","알레그레","명랑한"],["desorden","데소르덴","엉망(혼란)"],["método","메토도","방법(방식)"],
+["leve","레베","가벼운(경미한)"],["militar","밀리타르","군사의"],["mineral","미네랄","광물"],["mínimo","미니모","최소의"],["ministro","미니스트로","장관"],["menor","메노르","사소한(더 어린)"],
+["milagro","밀라그로","기적"],["misión","미시온","임무"],["mezcla","메스클라","혼합물"],["moderno","모데르노","현대의"],["modesto","모데스토","수수한"],["monitor","모니토르","모니터"],
+["ánimo","아니모","기분(기운)"],["moral","모랄","도덕적인"],["movimiento","모비미엔토","운동(움직임)"],["multiplicar","물티플리카르","곱하다"],["misterio","미스테리오","수수께끼"],["mito","미토","신화"],
+["magnífico","마그니피코","장엄한"],["criada","크리아다","하녀"],["margen","마르헨","여백"],["obra maestra","오브라 마에스트라","걸작"],["laberinto","라베린토","미로"],["melodía","멜로디아","멜로디"],
+["misericordia","미세리코르디아","자비"],["sirena","시레나","인어(사이렌)"],["microscopio","미크로스코피오","현미경"],["micrófono","미크로포노","마이크"],["migrar","미그라르","이주하다"],["molino","몰리노","방앗간(풍차)"],
+["minero","미네로","광부"],["miserable","미세라블레","비참한"],["molécula","몰레쿨라","분자"],["monje","몬헤","수도승"],["monumento","모누멘토","기념비"],["motivar","모티바르","동기를 부여하다"],
+["bigote","비고테","콧수염"],["mutuo","무투오","상호간의"],
+// N-O
+["aguja","아구하","바늘"],["negociar","네고시아르","협상하다"],["apodo","아포도","별명"],["guardería","과르데리아","어린이집"],["nación","나시온","국가(국민)"],["nacional","나시오날","국가의"],
+["nativo","나티보","토박이의"],["natural","나투랄","자연의"],["armada","아르마다","해군"],["cercano","세르카노","근처의"],["ordenado","오르데나도","정돈된"],["necesario","네세사리오","필요한"],
+["negativo","네가티보","부정적인"],["vecindario","베신다리오","동네"],["ninguno","닝구노","아무도 ~않다"],["sobrino","소브리노","조카(남자)"],["sobrina","소브리나","조카(여자)"],["nervio","네르비오","신경"],
+["nervioso","네르비오소","긴장한"],["pesadilla","페사디야","악몽"],["noble","노블레","고귀한"],["tontería","톤테리아","터무니없는 말"],["normal","노르말","보통의"],["norte","노르테","북쪽"],
+["notar","노타르","알아차리다"],["novela","노벨라","장편 소설"],["hoy en día","오이 엔 디아","요즘에는"],["nuclear","누클레아르","원자력의"],["numeroso","누메로소","수많은"],["nutrición","누트리시온","영양"],
+["obedecer","오베데세르","순종하다"],["obtener","옵테네르","획득하다"],["obvio","옵비오","분명한"],["ocasión","오카시온","특별한 때(경우)"],["ocurrir","오쿠리르","발생하다"],["océano","오세아노","대양"],
+["impar","임파르","홀수의"],["ofrecer","오프레세르","제안하다(제공)"],["oferta","오페르타","제안(할인)"],["oficial","오피시알","공식적인"],["operar","오페라르","수술하다(작동)"],["operación","오페라시온","수술(작전)"],
+["opinión","오피니온","의견"],["oponerse","오포네르세","반대하다"],["opuesto","오푸에스토","반대의"],["opción","옵시온","선택권"],["orquesta","오르케스타","관현악단"],["pedido","페디도","주문"],
+["ordinario","오르디나리오","평범한"],["órgano","오르가노","장기(기관)"],["organización","오르가니사시온","조직(단체)"],["organizar","오르가니사르","조직하다"],["origen","오리헨","기원"],["original","오리히날","원래의"],
+["de lo contrario","데 로 콘트라리오","그렇지 않으면"],["resultado","레술타도","결과"],["exterior","엑스테리오르","바깥의"],["superar","수페라르","극복하다"],["adeudar","아데우다르","빚지다"],["poseer","포세에르","소유하다"],
+["dueño","두에뇨","소유자"],["oxígeno","옥시헤노","산소"],["obstáculo","옵스타쿨로","장애물"],["ocupación","오쿠파시온","직업(직종)"],["ocupar","오쿠파르","차지하다"],["ofender","오펜데르","기분 상하게 하다"],
+["aceituna","아세이투나","올리브"],["ópera","오페라","오페라"],["optimista","옵티미스타","낙관적인"],["órbita","오르비타","궤도"],["huerto","우에르토","과수원"],["organismo","오르가니스모","유기체"],
+["huérfano","우에르파노","고아"],["atuendo","아투엔도","옷차림"],["esquema","에스케마","개요"],["sobresaliente","소브레살리엔테","뛰어난"],["ovalado","오발라도","타원형의"],
+// P
+["ritmo","리트모","리듬(속도)"],["pálido","팔리도","창백한"],["palma","팔마","손바닥"],["pánico","파니코","공황"],["párrafo","파라포","단락"],["participar","파르티시파르","참가하다"],
+["particular","파르티쿨라르","특정한"],["pasaje","파사헤","통로(구절)"],["pasajero","파사헤로","승객"],["pasión","파시온","열정"],["pasaporte","파사포르테","여권"],["sendero","센데로","오솔길"],
+["paciencia","파시엔시아","인내심"],["paciente","파시엔테","환자"],["patrón","파트론","무늬(양식)"],["pausa","파우사","잠시 멈춤"],["pico","피코","정상(부리)"],["castigo","카스티고","처벌"],
+["por ciento","포르 시엔토","퍼센트"],["perfecto","페르펙토","완벽한"],["actuación","악투아시온","공연(연기)"],["perfume","페르푸메","향수"],["período","페리오도","기간"],["permiso","페르미소","허락(허가)"],
+["personal","페르소날","개인적인"],["personalidad","페르소날리다드","성격"],["persuadir","페르수아디르","설득하다"],["fotografía","포토그라피아","사진"],["físico","피시코","신체의"],["física","피시카","물리학"],
+["montón","몬톤","더미"],["pionero","피오네로","개척자"],["lástima","라스티마","연민(유감)"],["llanura","야누라","평원"],["agradable","아그라다블레","즐거운(쾌적한)"],["placer","플라세르","즐거움"],
+["abundante","아분단테","풍부한"],["trama","트라마","줄거리"],["poema","포에마","시"],["poeta","포에타","시인"],["poesía","포에시아","시(문학)"],["veneno","베네노","독"],
+["política","폴리티카","정책(정치)"],["pulir","풀리르","닦다(광내다)"],["educado","에두카도","예의 바른"],["político","폴리티코","정치의"],["contaminar","콘타미나르","오염시키다"],["contaminación","콘타미나시온","오염"],
+["población","포블라시온","인구"],["retrato","레트라토","초상화"],["posición","포시시온","위치(자리)"],["positivo","포시티보","긍정적인"],["posible","포시블레","가능한"],["posponer","포스포네르","연기하다"],
+["potencial","포텐시알","잠재력"],["pobreza","포브레사","가난"],["poder","포데르","힘(권력)"],["poderoso","포데로소","강력한"],["práctico","프락티코","실용적인"],["elogiar","엘로히아르","칭찬하다"],
+["elogio","엘로히오","칭찬(찬사)"],["rezar","레사르","기도하다"],["predecir","프레데시르","예측하다"],["preferir","프레페리르","더 좋아하다"],["preparar","프레파라르","준비하다"],["conservar","콘세르바르","보존하다"],
+["presionar","프레시오나르","누르다(압박)"],["presión","프레시온","압력"],["fingir","핀히르","~인 척하다"],["prevenir","프레베니르","예방하다"],["previo","프레비오","이전의"],["orgullo","오르구요","자부심"],
+["sacerdote","사세르도테","성직자"],["primario","프리마리오","초등의(주된)"],["principio","프린시피오","원칙(시작)"],["imprimir","임프리미르","인쇄하다"],["prisión","프리시온","교도소"],["privado","프리바도","사적인"],
+["probablemente","프로바블레멘테","아마"],["proceso","프로세소","과정(처리)"],["producir","프로두시르","생산하다"],["producto","프로둑토","제품"],["profesor","프로페소르","교수"],["programa","프로그라마","프로그램"],
+["progreso","프로그레소","진보"],["proyecto","프로옉토","계획(과제)"],["promover","프로모베르","촉진하다"],["pronunciar","프로눈시아르","발음하다"],["adecuado","아데콰도","알맞은"],["propiedad","프로피에다드","재산"],
+["proponer","프로포네르","제안하다(청혼)"],["proteger","프로테헤르","보호하다"],["protestar","프로테스타르","항의하다"],["demostrar","데모스트라르","증명하다(시연)"],["refrán","레프란","속담"],["proporcionar","프로포르시오나르","제공하다"],
+["público","푸블리코","대중의"],["publicar","푸블리카르","출판하다"],["castigar","카스티가르","처벌하다"],["alumno","알룸노","학생(제자)"],["puro","푸로","순수한"],["propósito","프로포시토","목적"],
+["paracaídas","파라카이다스","낙하산"],["paralelo","파랄렐로","평행한"],["participante","파르티시판테","참가자"],["partícula","파르티쿨라","입자"],["pata","파타","(동물의) 발"],["perla","페를라","진주"],
+["guijarro","기하로","조약돌"],["peculiar","페쿨리아르","기묘한"],["pedal","페달","페달"],["peatón","페아톤","보행자"],["península","페닌술라","반도"],["permanente","페르마넨테","영구적인"],
+["pesimista","페시미스타","비관적인"],["plaga","플라가","해충(전염병)"],["pétalo","페탈로","꽃잎"],["farmacia","파르마시아","약국"],["filósofo","필로소포","철학자"],["filosofía","필로소피아","철학"],
+["paloma","팔로마","비둘기"],["pino","피노","소나무"],["pirata","피라타","해적"],["fontanero","폰타네로","배관공"],["polar","폴라르","극지방의"],["polo","폴로","막대(극)"],
+["portátil","포르타틸","휴대용의"],["porción","포르시온","몫(1인분)"],["posibilidad","포시빌리다드","가능성"],["cerámica","세라미카","도자기"],["prejuicio","프레후이시오","편견"],["presentación","프레센타시온","발표"],
+["primitivo","프리미티보","원시적인"],["privilegio","프리빌레히오","특권"],["procedimiento","프로세디미엔토","절차"],["prosperar","프로스페라르","번영하다"],["proteína","프로테이나","단백질"],["psicología","시콜로히아","심리학"],
+["pulso","풀소","맥박"],["títere","티테레","꼭두각시 인형"],
+// Q-R
+["calidad","칼리다드","품질"],["riña","리냐","다툼"],["cuarto","콰르토","4분의 1"],["renunciar","레눈시아르","그만두다"],["bastante","바스탄테","꽤"],["citar","시타르","인용하다"],
+["cuestionario","쿠에스티오나리오","설문지"],["escaso","에스카소","드문"],["tasa","타사","비율"],["más bien","마스 비엔","오히려"],["crudo","크루도","날것의"],["rayo","라요","광선"],
+["alcanzar","알칸사르","도달하다"],["reaccionar","레악시오나르","반응하다"],["reacción","레악시온","반응"],["darse cuenta","다르세 쿠엔타","깨닫다"],["realidad","레알리다드","현실"],["razón","라손","이유"],
+["recibo","레시보","영수증"],["recibir","레시비르","받다"],["reciente","레시엔테","최근의"],["receta","레세타","요리법(처방전)"],["reconocer","레코노세르","알아보다"],["recomendar","레코멘다르","추천하다"],
+["registro","레히스트로","기록(등록)"],["recuperar","레쿠페라르","회복하다"],["reciclar","레시클라르","재활용하다"],["reducir","레두시르","줄이다"],["referirse","레페리르세","참조하다"],["reflejar","레플레하르","반사하다"],
+["refrescar","레프레스카르","상쾌하게 하다"],["rechazar","레차사르","거절하다"],["región","레히온","지방(지역)"],["lamentar","라멘타르","후회하다(애도)"],["regular","레굴라르","규칙적인"],["relacionar","렐라시오나르","관련짓다"],
+["relación","렐라시온","관계"],["pariente","파리엔테","친척"],["relajarse","렐라하르세","긴장을 풀다"],["liberar","리베라르","풀어 주다(해방)"],["alivio","알리비오","안도"],["religión","렐리히온","종교"],
+["religioso","렐리히오소","종교적인"],["confiar","콘피아르","신뢰하다(의지)"],["permanecer","페르마네세르","남아 있다"],["remoto","레모토","외딴(원격의)"],["eliminar","엘리미나르","제거하다"],["reparar","레파라르","수리하다"],
+["reemplazar","레엠플라사르","대체하다"],["contestar","콘테스타르","답장하다"],["informe","인포르메","보고서"],["representar","레프레센타르","대표하다"],["solicitud","솔리시투드","요청(신청)"],["requerir","레케리르","요구하다"],
+["rescatar","레스카타르","구조하다"],["rescate","레스카테","구조"],["reservar","레세르바르","예약하다"],["reserva","레세르바","예약"],["recurso","레쿠르소","자원"],["respetar","레스페타르","존경하다"],
+["respeto","레스페토","존경"],["responsable","레스폰사블레","책임이 있는"],["retirarse","레티라르세","은퇴하다"],["revelar","레벨라르","드러내다"],["repasar","레파사르","복습하다"],["revolución","레볼루시온","혁명"],
+["recompensa","레콤펜사","보상"],["deshacerse","데사세르세","없애다"],["adivinanza","아디비난사","수수께끼 문제"],["subir","수비르","오르다(상승)"],["riesgo","리에스고","위험 요소"],["rugir","루히르","포효하다"],
+["rol","롤","역할"],["áspero","아스페로","거친"],["ruta","루타","경로"],["rutina","루티나","일과"],["frotar","프로타르","문지르다"],["grosero","그로세로","무례한"],
+["arruinar","아루이나르","망치다"],["rumor","루모르","소문"],["prisa","프리사","서두름"],
+// S
+["sacrificio","사크리피시오","희생"],["salario","살라리오","급여"],["muestra","무에스트라","표본"],["satélite","사텔리테","인공위성"],["satisfacer","사티스파세르","만족시키다"],["satisfacción","사티스팍시온","만족"],
+["escala","에스칼라","규모(저울)"],["cicatriz","시카트리스","흉터"],["escena","에세나","장면"],["aroma","아로마","향기"],["erudito","에루디토","학자"],["beca","베카","장학금"],
+["regañar","레가냐르","꾸짖다"],["rascar","라스카르","긁다"],["chillar","치야르","비명을 지르다"],["escultura","에스쿨투라","조각품"],["buscar","부스카르","찾다(수색)"],["sección","섹시온","구역"],
+["rara vez","라라 베스","좀처럼 ~않다"],["seleccionar","셀렉시오나르","선발하다"],["egoísta","에고이스타","이기적인"],["semestre","세메스트레","학기"],["sentido","센티도","감각(의미)"],["sensible","센시블레","민감한"],
+["separar","세파라르","분리하다"],["serie","세리에","연속물"],["serio","세리오","심각한"],["sirviente","시르비엔테","하인"],["servir","세르비르","섬기다(제공하다)"],["servicio","세르비시오","서비스"],
+["establecerse","에스타블레세르세","정착하다"],["varios","바리오스","몇몇의"],["coser","코세르","바느질하다"],["vergüenza","베르구엔사","수치심"],["afeitarse","아페이타르세","면도하다"],["sábana","사바나","시트"],
+["refugio","레푸히오","피난처"],["turno","투르노","교대(차례)"],["orilla","오리야","물가(해안가)"],["encogerse","엔코헤르세","줄어들다"],["suspirar","수스피라르","한숨 쉬다"],["significativo","시그니피카티보","중대한"],
+["silencio","실렌시오","침묵"],["silencioso","실렌시오소","조용한(침묵의)"],["similar","시밀라르","유사한"],["sencillo","센시요","단순한(소박한)"],["simplemente","심플레멘테","그저(단순히)"],["sincero","신세로","진실한"],
+["único","우니코","독특한(유일한)"],["sitio","시티오","장소(부지)"],["situación","시투아시온","상황"],["destreza","데스트레사","기술(솜씨)"],["saltarse","살타르세","건너뛰다"],["esclavo","에스클라보","노예"],
+["rebanada","레바나다","얇은 조각"],["ligero","리헤로","가벼운(약간의)"],["esbelto","에스벨토","날씬한"],["cuesta","쿠에스타","경사면(비탈)"],["sollozar","소요사르","흐느껴 울다"],["social","소시알","사회의"],
+["sociedad","소시에다드","사회"],["solar","솔라르","태양의"],["sólido","솔리도","고체의"],["solución","솔루시온","해결책"],["resolver","레솔베르","해결하다"],["de algún modo","데 알군 모도","어떻게든"],
+["dolorido","돌로리도","아픈(쓰라린)"],["tristeza","트리스테사","슬픔"],["tipo","티포","유형(종류)"],["alma","알마","영혼"],["sur","수르","남쪽"],["recuerdo","레쿠에르도","기념품(추억)"],
+["repuesto","레푸에스토","여분(예비)"],["especie","에스페시에","종(생물)"],["específico","에스페시피코","구체적인"],["discurso","디스쿠르소","연설"],["espíritu","에스피리투","정신"],["mancha","만차","얼룩"],
+["rociar","로시아르","뿌리다"],["extenderse","엑스텐데르세","퍼지다"],["estado","에스타도","상태(국가)"],["estatua","에스타투아","조각상"],["estatus","에스타투스","지위"],["estable","에스타블레","안정된"],
+["robar","로바르","훔치다"],["acero","아세로","강철"],["empinado","엠피나도","가파른"],["tallo","타요","줄기"],["palo","팔로","막대기"],["todavía","토다비아","여전히"],
+["revolver","레볼베르","휘젓다"],["estrategia","에스트라테히아","전략"],["fuerza","푸에르사","힘(강점)"],["estrés","에스트레스","스트레스"],["estricto","에스트릭토","엄격한"],["huelga","우엘가","파업"],
+["hilo","일로","실(끈)"],["raya","라야","줄무늬"],["estructura","에스트룩투라","구조"],["luchar","루차르","고군분투하다"],["terco","테르코","고집 센"],["estúpido","에스투피도","멍청한"],
+["estilo","에스틸로","스타일"],["restar","레스타르","빼다"],["triunfar","트리운파르","성공하다"],["éxito","엑시토","성공"],["exitoso","엑시토소","성공적인"],["tal","탈","그러한"],
+["repentino","레펜티노","갑작스러운"],["de repente","데 레펜테","갑자기"],["sufrir","수프리르","고통받다"],["sugerir","수헤리르","제안하다"],["sugerencia","수헤렌시아","제안(의견)"],["traje","트라헤","정장"],
+["resumen","레수멘","요약"],["suministrar","수미니스트라르","공급하다"],["apoyar","아포야르","지지하다"],["apoyo","아포요","지지"],["superficie","수페르피시에","표면"],["rodear","로데아르","둘러싸다"],
+["encuesta","엔쿠에스타","설문 조사"],["sobrevivir","소브레비비르","살아남다"],["barrer","바레르","쓸다"],["símbolo","심볼로","상징"],["simpatía","심파티아","동정심"],["síntoma","신토마","증상"],
+["sistema","시스테마","체계"],["saco","사코","자루"],["santo","산토","성인(聖人)"],["salmón","살몬","연어"],["esparcir","에스파르시르","흩뿌리다"],["gaviota","가비오타","갈매기"],
+["secretario","세크레타리오","비서"],["sesión","세시온","(활동) 시간"],["pastor","파스토르","양치기(목사)"],["temblar","템블라르","몸을 떨다"],["pala","팔라","삽"],["esqueleto","에스켈레토","뼈대(해골)"],
+["boceto","보세토","스케치"],["rascacielos","라스카시엘로스","마천루"],["manga","망가","소매"],["remojar","레모하르","흠뻑 적시다"],["elevarse","엘레바르세","치솟다"],["destellar","데스테야르","반짝이다"],
+["lanza","란사","창(무기)"],["espectador","에스펙타도르","관중"],["esfera","에스페라","구(球)"],["salpicar","살피카르","첨벙 튀기다"],["esponja","에스폰하","스펀지"],["brote","브로테","싹"],
+["exprimir","엑스프리미르","쥐어짜다"],["estadio","에스타디오","경기장"],["hambruna","암브루나","굶주림(기근)"],["estadística","에스타디스티카","통계"],["pegajoso","페가호소","끈적끈적한"],["almacén","알마센","창고(저장)"],
+["pajita","파히타","빨대"],["esforzarse","에스포르사르세","애쓰다"],["pasear","파세아르","거닐다"],["submarino","수브마리노","잠수함"],["sustancia","수스탄시아","물질"],["sustituto","수스티투토","대체물"],
+["suburbio","수부르비오","교외"],["cumbre","쿰브레","정상 회담"],["superior","수페리오르","우월한"],["superstición","수페르스티시온","미신"],["cirugía","시루히아","외과 수술"],["sospechar","소스페차르","혐의를 두다"],
+["hincharse","인차르세","부풀다"],["veloz","벨로스","재빠른"],
+// T
+["talento","탈렌토","재능"],["tanque","탕케","탱크(수조)"],["diana","디아나","과녁"],["labor","라보르","과업(노동)"],["impuesto","임푸에스토","세금"],["burlarse","부를라르세","놀리다"],
+["técnica","테크니카","기법"],["tecnología","테크놀로히아","기술(과학)"],["telescopio","텔레스코피오","망원경"],["temperatura","템페라투라","온도"],["temporal","템포랄","일시적인"],["soler","솔레르","~하곤 하다"],
+["término","테르미노","용어(기간)"],["terrible","테리블레","지독한"],["texto","텍스토","본문"],["tema","테마","주제"],["teoría","테오리아","이론"],["por lo tanto","포르 로 탄토","그러므로"],
+["ladrón","라드론","도둑"],["pensamiento","펜사미엔토","생각(사고)"],["amenaza","아메나사","위협"],["amenazar","아메나사르","위협하다"],["escalofrío","에스칼로프리오","전율(오싹함)"],["garganta","가르간타","목구멍"],
+["a través de","아 트라베스 데","~을 통과하여"],["apretado","아프레타도","꽉 조이는"],["diminuto","디미누토","아주 작은"],["propina","프로피나","팁"],["título","티툴로","제목"],["tono","토노","어조"],
+["total","토탈","합계의"],["arduo","아르두오","고된"],["turismo","투리스모","관광"],["turista","투리스타","관광객"],["hacia","아시아","~을 향하여"],["comercio","코메르시오","무역"],
+["tradición","트라디시온","전통"],["tradicional","트라디시오날","전통적인"],["tragedia","트라헤디아","비극"],["transferir","트란스페리르","옮기다(환승)"],["traducir","트라두시르","번역하다"],["trampa","트람파","덫(속임수)"],
+["tratar","트라타르","대하다(치료하다)"],["tratamiento","트라타미엔토","치료"],["tendencia","텐덴시아","유행(경향)"],["tribu","트리부","부족"],["truco","트루코","속임수(마술)"],["tropical","트로피칼","열대의"],
+["verdad","베르다드","진실"],["tubo","투보","관(튜브)"],["torcer","토르세르","비틀다"],["típico","티피코","전형적인"],["tableta","타블레타","태블릿"],["relato","렐라토","옛이야기(단편)"],
+["domar","도마르","길들이다"],["temperamento","템페라멘토","성질(기질)"],["tentar","텐타르","유혹하다"],["tierno","티에르노","연한(다정한)"],["tenso","텐소","긴박한(긴장된)"],["territorio","테리토리오","영토"],
+["terror","테로르","테러(공포)"],["termómetro","테르모메트로","온도계"],["espina","에스피나","가시"],["cosquillas","코스키야스","간지럼"],["marea","마레아","조수"],["pañuelo","파뉴엘로","손수건"],
+["antorcha","안토르차","횃불"],["tornado","토르나도","회오리바람"],["transformar","트란스포르마르","변형시키다"],["transparente","트란스파렌테","투명한"],["transporte","트란스포르테","교통수단"],["tremendo","트레멘도","엄청난"],
+["recortar","레코르타르","다듬다(오려내다)"],["triunfo","트리운포","대승리"],["tropa","트로파","병력"],["trofeo","트로페오","트로피"],["matrícula","마트리쿨라","수업료(등록)"],["ramita","라미타","잔가지"],
+["crepúsculo","크레푸스쿨로","황혼"],
+// U-V-W-Z
+["experimentar","엑스페리멘타르","겪다(체험하다)"],["subterráneo","수브테라네오","지하의"],["desempleo","데셈플레오","실업"],["unión","우니온","조합(연합)"],["universal","우니베르살","보편적인"],["universo","우니베르소","우주 전체"],
+["actualizar","악투알리사르","갱신하다"],["vacante","바칸테","비어 있는"],["aspiradora","아스피라도라","진공청소기"],["vago","바고","모호한(게으른)"],["vano","바노","헛된"],["verso","베르소","시구"],
+["vertical","베르티칼","수직의"],["buque","부케","선박"],["vibrar","비브라르","진동하다"],["villano","비야노","악당"],["vid","비드","덩굴(포도나무)"],["vinagre","비나그레","식초"],
+["violeta","비올레타","제비꽃"],["vital","비탈","지극히 중요한"],["vocal","보칼","모음"],["violencia","비올렌시아","폭력"],["violento","비올렌토","폭력적인"],["virus","비루스","바이러스"],
+["visible","비시블레","눈에 보이는"],["visión","비시온","시력(비전)"],["vitamina","비타미나","비타민"],["vívido","비비도","생생한"],["vocabulario","보카불라리오","어휘"],["volcán","볼칸","화산"],
+["volumen","볼루멘","부피(음량)"],["voluntario","볼룬타리오","자원봉사자"],["votar","보타르","투표하다"],["voto","보토","투표"],["viajero","비아헤로","여행자"],["cintura","신투라","허리"],
+["vagar","바가르","돌아다니다"],["advertir","아드베르티르","경고하다"],["advertencia","아드베르텐시아","경고"],["desperdiciar","데스페르디시아르","낭비하다"],["riqueza","리케사","부(재산)"],["arma","아르마","무기"],
+["pesar","페사르","무게를 재다"],["peso","페소","무게"],["oeste","오에스테","서쪽"],["trigo","트리고","밀"],["silbato","실바토","호루라기"],["silbar","실바르","휘파람을 불다"],
+["salvaje","살바헤","야생의"],["dispuesto","디스푸에스토","기꺼이 하는"],["limpiar","림피아르","닦다(청소하다)"],["sabiduría","사비두리아","지혜"],["testigo","테스티고","목격자"],["preguntarse","프레군타르세","궁금해하다"],
+["peor","페오르","더 나쁜"],["valer","발레르","가치가 있다"],["bostezar","보스테사르","하품하다"],["juventud","후벤투드","젊음(청춘)"],["sector","섹토르","부문(구역)"],
+// 보충 어휘
+["abandonar","아반도나르","버리다"],["a bordo","아 보르도","탑승하여"],["ausencia","아우센시아","부재"],["absoluto","압솔루토","절대적인"],["absorber","압소르베르","흡수하다"],["abstracto","압스트락토","추상적인"],
+["academia","아카데미아","학원(아카데미)"],["contable","콘타블레","회계사"],["acusar","아쿠사르","고발하다"],["ácido","아시도","산(화학)"],["adquirir","아드키리르","습득하다"],["actriz","악트리스","여배우"],
+["adaptarse","아답타르세","적응하다"],["ajustar","아후스타르","조정하다"],["admisión","아드미시온","입학(입장)"],["agricultura","아그리쿨투라","농업"],["aeronave","아에로나베","항공기"],["alerta","알레르타","경계(경보)"],
+["callejón","카예혼","골목"],["aliado","알리아도","동맹국"],["alterar","알테라르","변경하다"],["alternativa","알테르나티바","대안"],["altitud","알티투드","고도"],["embajador","엠바하도르","대사(외교)"],
+["análisis","아날리시스","분석"],["aniversario","아니베르사리오","기념일"],["antigüedad","안티구에다드","골동품"],["ansiedad","안시에다드","불안(감)"],["aparente","아파렌테","명백한"],["apelar","아펠라르","호소하다"],
+["aplauso","아플라우소","박수갈채"],["electrodoméstico","엘렉트로도메스티코","가전제품"],["candidato","칸디다토","후보자"],["solicitante","솔리시탄테","지원자"],["nombrar","놈브라르","임명하다"],["arquitecto","아르키텍토","건축가"],
+["arquitectura","아르키텍투라","건축"],["ártico","아르티코","북극의"],["aritmética","아리트메티카","산수"],["artificial","아르티피시알","인공의"],["artístico","아르티스티코","예술적인"],["avergonzado","아베르곤사도","부끄러운"],
+["ensamblar","엔삼블라르","조립하다"],["asamblea","아삼블레아","집회(조회)"],["asignar","아시그나르","배정하다"],["asignación","아시그나시온","과제(할당)"],["asistente","아시스텐테","조수"],["asociación","아소시아시온","협회"],
+["astronomía","아스트로노미아","천문학"],["átomo","아토모","원자"],["desván","데스반","다락방"],["auditorio","아우디토리오","강당"],["autógrafo","아우토그라포","사인(서명)"],["automóvil","아우토모빌","자동차(차량)"],
+["hacha","아차","도끼"],["calvo","칼보","대머리의"],["prohibir","프로이비르","금지하다"],["pancarta","팡카르타","현수막"],["granero","그라네로","헛간"],["barril","바릴","통(배럴)"],
+["barrera","바레라","장벽"],["bahía","바이아","만(바닷가)"],["barba","바르바","턱수염"],["bestia","베스티아","짐승"],["apostar","아포스타르","내기하다"],["traicionar","트라이시오나르","배신하다"],
+["bebida","베비다","음료"],["biografía","비오그라피아","전기(일대기)"],["filo","필로","칼날"],["sangrar","상그라르","피를 흘리다"],["parpadear","파르파데아르","눈을 깜박이다"],["sonrojarse","손로하르세","얼굴을 붉히다"],
+["presumir","프레수미르","뽐내다"],["vínculo","빙쿨로","유대"],["impulsar","임풀사르","북돋우다"],["cabina","카비나","부스(선실)"],["latón","라톤","놋쇠"],["valentía","발렌티아","용맹"],
+["criar","크리아르","(동물을) 기르다"],["capullo","카푸요","꽃봉오리"],["búfalo","부팔로","물소"],["bombilla","봄비야","전구"],["gabinete","가비네테","수납장"],["cable","카블레","전선(케이블)"],
+["ternero","테르네로","송아지"],["campus","캄푸스","캠퍼스"],["canal","카날","운하(채널)"],["lienzo","리엔소","캔버스 천"],["cañón","카뇬","협곡(대포)"],["capacidad","카파시다드","수용력"],
+["carpintero","카르핀테로","목수"],["carruaje","카루아헤","마차"],["cajero","카헤로","계산원"],["catálogo","카탈로고","목록집"],["oruga","오루가","애벌레"],["catedral","카테드랄","대성당"],
+["precaución","프레카우시온","주의(경고)"],["certificado","세르티피카도","증명서"],["caos","카오스","혼돈"],["característica","카락테리스티카","특성"],["chimenea","치메네아","굴뚝"],["coro","코로","합창단"],
+["quehacer","케아세르","집안일"],["circuito","시르쿠이토","회로"],["circunstancia","시르쿤스탄시아","상황(환경)"],["civilización","시빌리사시온","문명"],["clasificar","클라시피카르","분류하다"],["garra","가라","발톱"],
+["coco","코코","코코넛"],["colonia","콜로니아","식민지"],["combate","콤바테","전투(싸움)"],["cometer","코메테르","저지르다"],["comité","코미테","위원회"],["complicado","콤플리카도","복잡하게 얽힌"],
+["compromiso","콤프로미소","타협(약속)"],["ocultar","오쿨타르","감추다"],["hormigón","오르미곤","콘크리트"],["confesar","콘페사르","고백하다"],["conquistar","콩키스타르","정복하다"],["consecuencia","콘세쿠엔시아","(행동의) 결과"],
+["consultar","콘술타르","상담하다"],["recipiente","레시피엔테","용기(그릇)"],["continente","콘티넨테","대륙"],["corporación","코르포라시온","대기업"],["cosméticos","코스메티코스","화장품"],["concejo","콘세호","시의회"],
+["grúa","그루아","기중기"],["arrastrarse","아라스트라르세","살금살금 기다"],["crítica","크리티카","비판"],["crucero","크루세로","유람선 여행"],["cristal","크리스탈","수정(유리)"],["cultivar","쿨티바르","경작하다"],
+["astuto","아스투토","교활한"],["alacena","알라세나","찬장"],["maldecir","말데시르","저주하다"],["lácteo","락테오","유제품의"],["plazo","플라소","기한(마감)"],["descomponerse","데스콤포네르세","썩다"],
+["dedicar","데디카르","바치다"],["denso","덴소","밀집한"],["depósito","데포시토","보증금(창고)"],["descender","데센데르","내려가다"],["descendiente","데센디엔테","후손"],["merecer","메레세르","~을 받을 만하다"],
+["desesperado","데세스페라도","필사적인"],["dialecto","디알렉토","사투리"],["digerir","디헤리르","소화하다"],["digital","디히탈","디지털의"],["diploma","디플로마","졸업장"],["diplomático","디플로마티코","외교관"],
+["desventaja","데스벤타하","불리한 점"],["disciplina","디시플리나","규율"],["desanimar","데사니마르","낙담시키다"],["asco","아스코","혐오감"],["despedir","데스페디르","해고하다"],["disolver","디솔베르","용해되다"],
+["distinto","디스틴토","뚜렷한(별개의)"],["distinguir","디스팅기르","구별하다"],["distraer","디스트라에르","주의를 흩뜨리다"],["distribuir","디스트리부이르","분배하다"],["distrito","디스트리토","지구(구역)"],["bucear","부세아르","잠수하다"],
+["divorcio","디보르시오","이혼"],["doméstico","도메스티코","국내의(가정의)"],["dormitorio","도르미토리오","기숙사(침실)"],["sequía","세키아","가뭄"],["mudo","무도","말을 못 하는"],["dinastía","디나스티아","왕조"],
+["eco","에코","메아리"],["eclipse","에클립세","(일·월)식"],["ecología","에콜로히아","생태학"],["anciano","안시아노","연세가 드신"],["aguantar","아구안타르","견디다"],["ingeniería","잉헤니에리아","공학"],
+["inscribirse","인스크리비르세","등록하다"],["ecuador","에콰도르","적도"],["recado","레카도","심부름"],["erupción","에룹시온","분출"],["eterno","에테르노","영원한"],["evaluar","에발루아르","평가하다"],
+["evolucionar","에볼루시오나르","진화하다"],["exagerar","엑사헤라르","과장하다"],["excluir","엑스클루이르","제외하다"],["agotar","아고타르","지치게 하다(고갈)"],["expedición","엑스페디시온","탐험(원정)"],["instalación","인스탈라시온","시설"],
+["fiel","피엘","충실한"],["fama","파마","명성"],["fascinar","파시나르","매혹하다"],["banquete","방케테","잔치"],["fértil","페르틸","비옥한"],["fibra","피브라","섬유"],
+["feroz","페로스","사나운"],["aleta","알레타","지느러미"],["adular","아둘라르","아첨하다"],["huir","우이르","달아나다"],["rebaño","레바뇨","(양) 떼"],["espuma","에스푸마","물거품"],
+["fortaleza","포르탈레사","요새"],["frágil","프라힐","깨지기 쉬운"],["franco","프랑코","솔직한"],["fricción","프릭시온","마찰"],["escarcha","에스카르차","서리"],["cumplir","쿰플리르","이행하다"],
+["furioso","푸리오소","격노한"],
+// 보충 어휘 2 (서수·동식물·음식·생활)
+["quinto","킨토","다섯 번째"],["sexto","섹스토","여섯 번째"],["séptimo","셉티모","일곱 번째"],["octavo","옥타보","여덟 번째"],["noveno","노베노","아홉 번째"],["décimo","데시모","열 번째"],
+["turquesa","투르케사","청록색"],["beige","베이헤","베이지색"],["escarlata","에스카를라타","진홍색"],["leopardo","레오파르도","표범"],["lince","린세","스라소니"],["ciempiés","시엠피에스","지네"],
+["avispa","아비스파","말벌"],["cigarra","시가라","매미"],["luciérnaga","루시에르나가","반딧불이"],["renacuajo","레나콰호","올챙이"],["anguila","앙길라","뱀장어"],["trucha","트루차","송어"],
+["sardina","사르디나","정어리"],["bacalao","바칼라오","대구(생선)"],["calabacín","칼라바신","애호박"],["berenjena","베렌헤나","가지(채소)"],["apio","아피오","셀러리"],["perejil","페레힐","파슬리"],
+["albahaca","알바아카","바질"],["canela","카넬라","계피"],["vainilla","바이니야","바닐라"],["caldo","칼도","국물"],["guiso","기소","스튜"],["empanada","엠파나다","엠파나다"],
+["paella","파에야","파에야"],["churro","추로","추로스"],["helado","엘라도","아이스크림"],["tortilla","토르티야","토르티야"],["taco","타코","타코"],["lima","리마","라임"],
+["tornillo","토르니요","나사"],["destornillador","데스토르니야도르","드라이버(공구)"],["sierra","시에라","톱(산맥)"],["taladro","탈라드로","드릴(공구)"],["linterna","린테르나","손전등"],["cerradura","세라두라","자물쇠"],
+["candado","칸다도","맹꽁이자물쇠"],["percha","페르차","옷걸이"],["plancha","플란차","다리미"],["lavadora","라바도라","세탁기"],["secadora","세카도라","건조기"],["tostadora","토스타도라","토스터"],
+["licuadora","리쿠아도라","믹서기"],["rallador","라야도르","강판"],["embudo","엠부도","깔때기"],["colador","콜라도르","체(거름망)"],["jarra","하라","물병"],["termo","테르모","보온병"],
+["mantel","만텔","식탁보"],["servilleta","세르비예타","냅킨"],
+// 보충 어휘 2 (몸·건강)
+["hígado","이가도","간(신체)"],["riñón","리뇬","콩팥"],["intestino","인테스티노","창자"],["costilla","코스티야","갈비뼈"],["cráneo","크라네오","두개골"],["pestaña","페스타냐","속눈썹"],
+["párpado","파르파도","눈꺼풀"],["encía","엔시아","잇몸"],["saliva","살리바","침(타액)"],["vacuna","바쿠나","백신"],["jarabe","하라베","물약(시럽)"],["inyección","인옉시온","주사"],
+["camilla","카미야","들것"],["muleta","물레타","목발"],["tirita","티리타","반창고"],["mareo","마레오","어지럼증"],["gripe","그리페","독감"],["resfriado","레스프리아도","감기"],
+["alergia","알레르히아","알레르기"],
+// 보충 어휘 2 (자연·지리·우주)
+["meseta","메세타","고원"],["pantano","판타노","늪"],["laguna","라구나","작은 호수(석호)"],["manantial","마난티알","샘(수원)"],["glaciar","글라시아르","빙하"],["témpano","템파노","빙산"],
+["duna","두나","모래 언덕"],["oasis","오아시스","오아시스"],["catarata","카타라타","큰 폭포"],["delta","델타","삼각주"],["arrecife","아레시페","산호초"],["coral","코랄","산호"],
+["vendaval","벤다발","강풍"],["aurora","아우로라","오로라"],["constelación","콘스텔라시온","별자리"],["meteorito","메테오리토","운석"],["asteroide","아스테로이데","소행성"],
+// 보충 어휘 2 (학교·언어)
+["recreo","레크레오","쉬는 시간"],["pupitre","푸피트레","학생 책상"],["apunte","아푼테","필기(메모)"],["aprobado","아프로바도","합격"],["suspenso","수스펜소","낙제"],["tutor","투토르","담임(튜터)"],
+["rector","렉토르","총장"],["gramática","그라마티카","문법"],["ortografía","오르토그라피아","맞춤법"],["pronunciación","프로눈시아시온","발음"],["sílaba","실라바","음절"],["sustantivo","수스탄티보","명사"],
+["verbo","베르보","동사"],["adjetivo","아드헤티보","형용사"],["adverbio","아드베르비오","부사"],["pronombre","프로놈브레","대명사"],["sinónimo","시노니모","동의어"],["antónimo","안토니모","반의어"],
+["traducción","트라둑시온","번역"],["intérprete","인테르프레테","통역사"],["bilingüe","빌링구에","이중 언어의"],
+// 보충 어휘 2 (동사)
+["extrañar","엑스트라냐르","그리워하다"],["despedirse","데스페디르세","작별 인사를 하다"],["madrugar","마드루가르","일찍 일어나다"],["trasnochar","트라스노차르","밤새다"],["estornudar","에스토르누다르","재채기하다"],["toser","토세르","기침하다"],
+["sudar","수다르","땀을 흘리다"],["acariciar","아카리시아르","쓰다듬다"],["pellizcar","페이스카르","꼬집다"],["rasgar","라스가르","찢다"],["planchar","플란차르","다림질하다"],["fregar","프레가르","문질러 닦다"],
+["cocinar","코시나르","요리하다"],["asar","아사르","(고기를) 굽다"],["batir","바티르","거품 내다"],["amasar","아마사르","반죽하다"],["sazonar","사소나르","양념하다"],["probar","프로바르","맛보다(시험하다)"],
+["brindar","브린다르","건배하다"],["regatear","레가테아르","흥정하다"],["ahorrar","아오라르","저축하다"],["cobrar","코브라르","(돈을) 받다"],["firmar","피르마르","서명하다"],["sellar","세야르","도장을 찍다"],
+["escanear","에스카네아르","스캔하다"],["descargar","데스카르가르","내려받다"],["chatear","차테아르","채팅하다"],["programar","프로그라마르","프로그래밍하다"],["teclear","테클레아르","타자를 치다"],["aparcar","아파르카르","주차하다"],
+["adelantar","아델란타르","추월하다"],["frenar","프레나르","브레이크를 밟다"],["acelerar","아셀레라르","가속하다"],["remolcar","레몰카르","견인하다"],["despegar","데스페가르","이륙하다"],["aterrizar","아테리사르","착륙하다"],
+["abordar","아보르다르","탑승하다"],["zarpar","사르파르","출항하다"],["remar","레마르","노를 젓다"],["alegrarse","알레그라르세","기뻐하다"],["enfadarse","엔파다르세","화내다"],["asombrarse","아솜브라르세","몹시 놀라다"],
+["aburrirse","아부리르세","지루해하다"],["animarse","아니마르세","기운을 내다"],["calmarse","칼마르세","진정하다"],["arrepentirse","아레펜티르세","뉘우치다"],["enamorarse","에나모라르세","사랑에 빠지다"],["despreciar","데스프레시아르","경멸하다"],
+// 보충 어휘 2 (형용사)
+["impaciente","임파시엔테","참을성 없는"],["prudente","프루덴테","신중한"],["imprudente","임프루덴테","경솔한"],["cortés","코르테스","정중한"],["obediente","오베디엔테","순종적인"],["travieso","트라비에소","장난꾸러기의"],
+["mimado","미마도","응석받이의"],["sensato","센사토","분별 있는"],["hábil","아빌","솜씨 좋은"],["ágil","아힐","민첩한"],["robusto","로부스토","튼튼한"],["saludable","살루다블레","건강에 좋은"],
+["venenoso","베네노소","독이 있는"],["comestible","코메스티블레","먹을 수 있는"],["potable","포타블레","마실 수 있는"],["resistente","레시스텐테","잘 견디는"],["opaco","오파코","불투명한"],["luminoso","루미노소","환한"],
+["sombrío","솜브리오","어두침침한"],
+// 보충 어휘 2 (추상 명사·사회)
+["mentira","멘티라","거짓말"],["engaño","엔가뇨","기만"],["lealtad","레알타드","충성"],["traición","트라이시온","배신"],["venganza","벤간사","복수"],["esperanza","에스페란사","희망"],
+["desesperación","데세스페라시온","절망"],["nostalgia","노스탈히아","향수(그리움)"],["soledad","솔레다드","고독"],["ternura","테르누라","다정함"],["cariño","카리뇨","애정"],["odio","오디오","증오"],
+["rencor","렌코르","원한"],["gratitud","그라티투드","감사"],["generosidad","헤네로시다드","관대함"],["avaricia","아바리시아","탐욕"],["pereza","페레사","게으름"],["diligencia","딜리헨시아","근면"],
+["virtud","비르투드","미덕"],["vicio","비시오","악덕"],["pecado","페카도","죄(종교)"],["delito","델리토","위법 행위"],["mérito","메리토","공로"],["logro","로그로","업적"],
+["victoria","빅토리아","승리"],["empate","엠파테","무승부"],["torneo","토르네오","토너먼트"],["liga","리가","리그"],["árbitro","아르비트로","심판"],["portero","포르테로","골키퍼(문지기)"],
+["delantero","델란테로","공격수"],["entrenamiento","엔트레나미엔토","훈련"],["calentamiento","칼렌타미엔토","준비 운동"],["sueldo","수엘도","월급"],["ahorro","아오로","저축"],["inversión","인베르시온","투자"],
+["demanda","데만다","수요"],["aduana","아두아나","세관"],["factura","팍투라","청구서(송장)"],["carpeta","카르페타","폴더"],["contraseña","콘트라세냐","비밀번호"],["usuario","우수아리오","사용자"],
+["altavoz","알타보스","스피커"],["auriculares","아우리쿨라레스","이어폰"],["impresora","임프레소라","프린터"],["cargador","카르가도르","충전기"],["batería","바테리아","배터리(드럼)"],["aplicación","아플리카시온","응용 프로그램(앱)"],
+// 보충 어휘 3 (직업·가게·장소)
+["sastre","사스트레","재단사"],["joyero","호예로","보석상"],["carnicero","카르니세로","정육점 주인"],["zapatero","사파테로","구두 수선공"],["relojero","렐로헤로","시계공"],["albañil","알바닐","벽돌공"],
+["electricista","엘렉트리시스타","전기 기사"],["traductor","트라둑토르","번역가"],["escultor","에스쿨토르","조각가"],["compositor","콤포시토르","작곡가"],["locutor","로쿠토르","아나운서"],["azafata","아사파타","승무원"],
+["niñera","니녜라","보모"],["socorrista","소코리스타","인명 구조원"],["taxista","탁시스타","택시 기사"],["camionero","카미오네로","트럭 기사"],["obrero","오브레로","노동자"],["empresario","엠프레사리오","사업가"],
+["frutero","프루테로","과일 장수"],["lechero","레체로","우유 배달부"],["guionista","기오니스타","각본가"],["florista","플로리스타","플로리스트"],["ayuntamiento","아윤타미엔토","시청"],["embajada","엠바하다","대사관"],
+["comisaría","코미사리아","경찰서"],["peluquería","펠루케리아","미용실"],["carnicería","카르니세리아","정육점"],["frutería","프루테리아","과일 가게"],["floristería","플로리스테리아","꽃집"],["joyería","호예리아","보석 가게"],
+["zapatería","사파테리아","신발 가게"],["ferretería","페레테리아","철물점"],["papelería","파펠레리아","문구점"],["gasolinera","가솔리네라","주유소"],["taller","타예르","정비소(작업장)"],["quiosco","키오스코","매점(키오스크)"],
+["heladería","엘라데리아","아이스크림 가게"],["acuario","아쿠아리오","수족관"],["planetario","플라네타리오","천문관"],["anfiteatro","안피테아트로","원형 극장"],["faro","파로","등대"],["muelle","무에예","부두"],
+["andén","안덴","승강장"],["terminal","테르미날","터미널"],
+// 보충 어휘 3 (도구·생활용품)
+["abanico","아바니코","부채"],["castañuelas","카스타뉴엘라스","캐스터네츠"],["sombrilla","솜브리야","파라솔"],["hamaca","아마카","해먹"],["brújula","브루훌라","나침반"],["lupa","루파","돋보기"],
+["prismáticos","프리스마티코스","쌍안경"],["casco","카스코","헬멧"],["cantimplora","칸팀플로라","수통"],["mechero","메체로","라이터"],["papelera","파펠레라","휴지통"],["manguera","망게라","호스"],
+["regadera","레가데라","물뿌리개"],["maceta","마세타","화분"],["rastrillo","라스트리요","갈퀴"],["azada","아사다","괭이"],["arado","아라도","쟁기"],["tractor","트락토르","트랙터"],
+["establo","에스타블로","외양간"],["colmena","콜메나","벌집"],["espantapájaros","에스판타파하로스","허수아비"],
+// 보충 어휘 3 (예술·시간·사회)
+["compás","콤파스","박자"],["partitura","파르티투라","악보"],["paleta","팔레타","팔레트"],["caballete","카바예테","이젤"],["acuarela","아쿠아렐라","수채화"],["óleo","올레오","유화"],
+["mural","무랄","벽화"],["grabado","그라바도","판화"],["mosaico","모사이코","모자이크"],["jornada","호르나다","하루(근무일)"],["quincena","킨세나","보름(2주)"],["trimestre","트리메스트레","분기(3개월)"],
+["milenio","밀레니오","천년"],["eternidad","에테르니다드","영원"],["instante","인스탄테","찰나"],["ciudadanía","시우다다니아","시민권"],["nacionalidad","나시오날리다드","국적"],["visado","비사도","비자"],
+["tratado","트라타도","조약"],["alianza","알리안사","동맹"],["tregua","트레구아","휴전"],["refugiado","레푸히아도","난민"],["inmigrante","인미그란테","이민자"],["sindicato","신디카토","노동조합"],
+["jubilación","후빌라시온","은퇴(연금)"],["pensión","펜시온","연금(하숙)"],["herencia","에렌시아","상속"],["testamento","테스타멘토","유언장"],["alquiler","알킬레르","임대료"],["hipoteca","이포테카","주택 담보 대출"],
+["subasta","수바스타","경매"],
+// 보충 어휘 3 (과학)
+["electrón","엘렉트론","전자"],["protón","프로톤","양성자"],["neutrón","네우트론","중성자"],["voltaje","볼타헤","전압"],["corriente","코리엔테","전류(흐름)"],["microbio","미크로비오","미생물"],
+["bacteria","박테리아","박테리아"],["hongo","옹고","균류(버섯)"],["cromosoma","크로모소마","염색체"],["evolución","에볼루시온","진화"],["hidrógeno","이드로헤노","수소"],["nitrógeno","니트로헤노","질소"],
+["hipótesis","이포테시스","가설"],
+// 보충 어휘 3 (소리·재해·동물)
+["susto","수스토","놀람(겁)"],["grito","그리토","고함(비명)"],["llanto","얀토","울음"],["risa","리사","웃음"],["carcajada","카르카하다","폭소"],["murmullo","무르무요","웅성거림"],
+["estruendo","에스트루엔도","굉음"],["chispa","치스파","불꽃(스파크)"],["hoguera","오게라","모닥불"],["incendio","인센디오","화재"],["apagón","아파곤","정전"],["maremoto","마레모토","해일"],
+["avalancha","아발란차","눈사태"],["ventisca","벤티스카","눈보라"],["rocío","로시오","이슬"],["golondrina","골론드리나","제비(새)"],["cigüeña","시구에냐","황새"],["pelícano","펠리카노","펠리컨"],
+["colibrí","콜리브리","벌새"],["faisán","파이산","꿩"],["codorniz","코도르니스","메추라기"],["sapo","사포","두꺼비"],["víbora","비보라","독사"],["escorpión","에스코르피온","전갈"],
+["jabalí","하발리","멧돼지"],["liebre","리에브레","산토끼"],["topo","토포","두더지"],["nutria","누트리아","수달"],["castor","카스토르","비버"],
+]
+};
+
+/* ============================================================
+   단어 목록 구성
+   - RAW 데이터를 객체 배열로 변환
+   - 레벨 간/레벨 내 중복 단어는 첫 등장만 유지 (안전장치)
+   ============================================================ */
+const WORDS = {1:[], 2:[], 3:[]};
+(function buildWords(){
+  const seen = new Set();
+  for (const lv of [1,2,3]) {
+    for (const [word, pronunciation, meaning] of RAW[lv]) {
+      const key = word.toLowerCase();
+      if (seen.has(key)) continue;   // 중복 단어 제거
+      seen.add(key);
+      WORDS[lv].push({word, pronunciation, meaning, level: lv});
+    }
+  }
+})();
+
+const LEVEL_META = {
+  1:{name:"Lv1 유치원생", desc:"동물·색·숫자·가족·과일 등 기초 단어"},
+  2:{name:"Lv2 초등학생", desc:"학교·직업·생활·시간·계절·장소 단어"},
+  3:{name:"Lv3 중학생",  desc:"교육과정 핵심 단어"}
+};
+
+/* ============================================================
+   저장 (LocalStorage)
+   ============================================================ */
+const STORAGE_KEY = "spanish_words_app_v1";
+const state = {
+  soundOn: true,          // 효과음 ON/OFF
+  lastLevel: 1,           // 마지막 선택 레벨
+  ttsVoiceName: "",       // 사용자가 선택한 TTS 음성 이름 (빈 값이면 자동 선택)
+  highScores: {1:0, 2:0, 3:0},  // 레벨별 최고 점수
+  progress:   {1:0, 2:0, 3:0}   // 레벨별 진행률(%) - 최대 도달 기준
+};
+
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(typeof d.soundOn === "boolean") state.soundOn = d.soundOn;
+    if([1,2,3].includes(d.lastLevel)) state.lastLevel = d.lastLevel;
+    if(typeof d.ttsVoiceName === "string") state.ttsVoiceName = d.ttsVoiceName;
+    for(const lv of [1,2,3]){
+      if(d.highScores && typeof d.highScores[lv] === "number") state.highScores[lv] = d.highScores[lv];
+      if(d.progress   && typeof d.progress[lv]   === "number") state.progress[lv]   = d.progress[lv];
+    }
+  }catch(e){ /* 저장 데이터가 손상된 경우 기본값 사용 */ }
+}
+
+function saveProgress(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){ /* 저장 불가 환경(시크릿 모드 등)에서는 무시 */ }
+}
+
+/* ============================================================
+   효과음 (Web Audio API 합성음, 오디오 파일 없음)
+   ============================================================ */
+let audioCtx = null;
+
+function ensureAudio(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return true;
+}
+
+/* 단일 톤 재생: Envelope(attack + exponential release) 적용 */
+function playTone(freq, delay, duration, type, peak){
+  if(!state.soundOn || !ensureAudio()) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(peak || 0.25, t + 0.02); // attack
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);   // release
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + duration + 0.05);
+}
+
+/* 버튼 클릭음: 짧고 가벼운 톡 소리 */
+function playClickSound(){
+  playTone(880, 0, 0.07, "triangle", 0.12);
+}
+
+/* 발음 버튼음: 부드러운 "둥 둥" */
+function playPronounceSound(){
+  playTone(196, 0,    0.28, "sine", 0.3);
+  playTone(196, 0.32, 0.28, "sine", 0.3);
+}
+
+/* 정답음: 딩동댕 (도-미-솔 상승) */
+function playCorrectSound(){
+  playTone(523.25, 0,    0.16, "sine", 0.25);
+  playTone(659.25, 0.15, 0.16, "sine", 0.25);
+  playTone(783.99, 0.30, 0.42, "sine", 0.3);
+}
+
+/* 오답음: 삐빅 (낮은 사각파 2회) */
+function playWrongSound(){
+  playTone(220, 0,    0.12, "square", 0.1);
+  playTone(175, 0.14, 0.22, "square", 0.1);
+}
+
+/* 완료음: 짧은 팡파르 */
+function playCompleteSound(){
+  playTone(523.25, 0,    0.15, "sine", 0.25);
+  playTone(659.25, 0.14, 0.15, "sine", 0.25);
+  playTone(783.99, 0.28, 0.15, "sine", 0.25);
+  playTone(1046.5, 0.42, 0.5,  "sine", 0.3);
+  playTone(523.25, 0.42, 0.5,  "sine", 0.15);
+  playTone(659.25, 0.42, 0.5,  "sine", 0.15);
+}
+
+/* 단어 발음 재생
+   - 브라우저에 TTS(speechSynthesis)가 있으면 "스페인어 단어 원문"을 스페인어 음성으로 읽어 줌
+     (기본 음성이 한국어면 스페인어 단어도 한국어식으로 읽히므로 스페인어 음성을 직접 선택)
+   - TTS가 없거나 재생에 실패하면 "둥 둥" 효과음으로 대체 */
+/* 발음에 사용할 TTS 음성 결정
+   - 1순위: 설정에서 사용자가 선택한 음성
+   - 2순위: es-ES 음성, 3순위: 아무 스페인어(es-*) 음성 */
+function getTtsVoice(){
+  const voices = speechSynthesis.getVoices();
+  if (state.ttsVoiceName) {
+    const saved = voices.find(v => v.name === state.ttsVoiceName);
+    if (saved) return saved;
+  }
+  return voices.find(v => /^es[-_]ES/i.test(v.lang)) ||
+         voices.find(v => /^es/i.test(v.lang)) || null;
+}
+
+/* 지정한 음성으로 텍스트를 읽음 (설정 화면 미리 듣기에도 사용) */
+function speakWithVoice(text, voice){
+  const u = new SpeechSynthesisUtterance(String(text)); // 반드시 스페인어 단어 원문만 전달
+  u.rate = 0.9;                          // 학습용으로 약간 천천히
+  if (voice) { u.voice = voice; u.lang = voice.lang; }
+  else u.lang = "es-ES";
+  u.onerror = () => playPronounceSound(); // TTS 실패 시 효과음 대체
+  speechSynthesis.cancel();               // 이전 재생 중단 후 즉시 재생
+  speechSynthesis.speak(u);
+}
+
+function speakWord(word){
+  if ("speechSynthesis" in window && word) {
+    speakWithVoice(word, getTtsVoice());
+    return;
+  }
+  playPronounceSound();
+}
+
+/* 일부 브라우저는 음성 목록을 비동기로 로드하므로 미리 로드해 두고,
+   설정 화면이 열려 있는 동안 목록이 도착하면 화면을 갱신함 */
+if ("speechSynthesis" in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => {
+    if (el.settingsScreen.classList.contains("active")) renderVoiceList();
+  };
+}
+
+/* ============================================================
+   게임 상태
+   ============================================================ */
+const game = {
+  level: 1,
+  queue: [],       // 이번 세션의 출제 순서 (셔플됨, 재출제 없음)
+  index: 0,        // 현재 문제 번호
+  score: 0,
+  wrongCount: 0,   // 현재 문제의 오답 횟수
+  answering: false,// 보기 선택 가능 여부
+  current: null,   // 현재 단어 객체
+  options: []      // 현재 보기 4개
+};
+
+/* ============================================================
+   DOM 참조 (재사용 - 불필요한 DOM 생성 금지)
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const el = {
+  menuScreen: $("menuScreen"), gameScreen: $("gameScreen"), endScreen: $("endScreen"),
+  settingsScreen: $("settingsScreen"), settingsBtn: $("settingsBtn"),
+  voiceList: $("voiceList"), voiceOkBtn: $("voiceOkBtn"), voiceCancelBtn: $("voiceCancelBtn"),
+  levelList: $("levelList"), startBtn: $("startBtn"),
+  soundBtn: $("soundBtn"), backBtn: $("backBtn"), scoreBox: $("scoreBox"),
+  progressBar: $("progressBar"), timerFill: $("timerFill"),
+  wordText: $("wordText"), pronText: $("pronText"), pronBtn: $("pronBtn"),
+  options: $("options"), optBtns: Array.from(document.querySelectorAll(".opt-btn")),
+  feedback: $("feedback"), nextBtn: $("nextBtn"),
+  endLevelText: $("endLevelText"), endScoreText: $("endScoreText"), endBestText: $("endBestText"),
+  menuBtn: $("menuBtn"),
+  markOverlay: $("markOverlay"),
+  soundMute: $("soundMute"), soundWave1: $("soundWave1"), soundWave2: $("soundWave2")
+};
+
+/* ============================================================
+   유틸리티
+   ============================================================ */
+/* Fisher-Yates 셔플 (원본 배열을 직접 섞음) */
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showScreen(screen){
+  for(const s of [el.menuScreen, el.gameScreen, el.endScreen, el.settingsScreen]){
+    s.classList.toggle("active", s === screen);
+  }
+}
+
+/* ============================================================
+   메뉴 화면
+   ============================================================ */
+function showMenu(){
+  cancelAutoNext();   // 학습 화면을 벗어나면 자동 진행 예약 취소
+  stopAnswerTimer();  // 10초 답변 타이머도 중단
+  stopVoicePolling(); // 설정 화면을 벗어나면 음성 목록 폴링 중단
+  renderMenu();
+  showScreen(el.menuScreen);
+}
+
+function renderMenu(){
+  // 레벨 카드 3개를 한 번만 생성하고 이후에는 내용만 갱신
+  if(!el.levelList.firstChild){
+    for(const lv of [1,2,3]){
+      const label = document.createElement("label");
+      label.className = "level-card";
+      label.innerHTML =
+        '<input type="radio" name="level" value="' + lv + '">' +
+        '<div class="level-info">' +
+          '<div class="level-name"></div>' +
+          '<div class="level-desc"></div>' +
+          '<div class="level-stat"></div>' +
+        '</div>';
+      label.querySelector("input").addEventListener("change", () => {
+        playClickSound();
+        state.lastLevel = lv;
+        saveProgress();
+        updateLevelSelection();
+      });
+      el.levelList.appendChild(label);
+    }
+  }
+  const cards = el.levelList.children;
+  for(let i = 0; i < 3; i++){
+    const lv = i + 1;
+    const card = cards[i];
+    card.querySelector(".level-name").textContent = LEVEL_META[lv].name;
+    card.querySelector(".level-desc").textContent =
+      LEVEL_META[lv].desc + " · " + WORDS[lv].length + "단어";
+    card.querySelector(".level-stat").textContent =
+      "최고 점수 " + state.highScores[lv] + "점 · 진행률 " + state.progress[lv] + "%";
+    card.querySelector("input").checked = (state.lastLevel === lv);
+  }
+  updateLevelSelection();
+}
+
+function updateLevelSelection(){
+  for(const card of el.levelList.children){
+    const input = card.querySelector("input");
+    card.classList.toggle("selected", input.checked);
+  }
+}
+
+/* ============================================================
+   학습 시작 / 문제 진행
+   ============================================================ */
+function startGame(level){
+  game.level = level;
+  game.queue = shuffle(WORDS[level].slice()); // 레벨 내 랜덤 순서, 재출제 없음
+  game.index = 0;
+  game.score = 0;
+  el.scoreBox.textContent = "0점";
+  showScreen(el.gameScreen);
+  nextQuestion();
+}
+
+function nextQuestion(){
+  cancelAutoNext(); // 수동으로 넘어간 경우 자동 진행 예약 취소
+  if(game.index >= game.queue.length){
+    showComplete();
+    return;
+  }
+  game.current = game.queue[game.index];
+  game.wrongCount = 0;
+  game.answering = true;
+  game.options = buildOptions(game.current, WORDS[game.level]);
+
+  // 문제 표시
+  el.wordText.textContent = game.current.word;
+  el.pronText.textContent = game.current.pronunciation;
+  el.progressBar.style.width = Math.round(game.index / game.queue.length * 100) + "%";
+
+  // 보기 버튼 갱신 (기존 버튼 재사용)
+  for(let i = 0; i < 4; i++){
+    const btn = el.optBtns[i];
+    btn.textContent = game.options[i] ? game.options[i].meaning : "";
+    btn.disabled = !game.options[i];
+    btn.className = "opt-btn";
+  }
+
+  el.feedback.textContent = "";
+  el.feedback.className = "";
+  el.nextBtn.disabled = true;
+
+  startAnswerTimer();                          // 10초 답변 타이머 시작
+  if(state.soundOn) speakWord(game.current.word); // 새 단어 자동 발음
+}
+
+/* ============================================================
+   10초 답변 타이머
+   - 시간 내 답변이 없으면:
+     · 아직 안 틀린 문제 → "Time Out" 표시 + 오답 보기 하나 제거 후 재도전
+     · 이미 한 번 틀린 문제 → 최종 오답 처리
+   ============================================================ */
+const ANSWER_TIME = 10000; // 10초
+let answerTimer = null;
+
+function startAnswerTimer(){
+  clearTimeout(answerTimer);
+  // 바를 100%로 리셋한 뒤 reflow를 강제해 10초 감소 애니메이션 재시작
+  el.timerFill.classList.remove("running");
+  void el.timerFill.offsetWidth;
+  el.timerFill.classList.add("running");
+  answerTimer = setTimeout(handleTimeout, ANSWER_TIME);
+}
+
+function stopAnswerTimer(){
+  clearTimeout(answerTimer);
+  answerTimer = null;
+  el.timerFill.classList.remove("running"); // 바를 가득 찬 상태로 리셋
+}
+
+function handleTimeout(){
+  if(!game.answering) return;
+  playWrongSound();
+
+  if(game.wrongCount === 0){
+    /* 첫 실패가 타임아웃인 경우: 오답 하나 제거 후 재도전 (타이머 재시작) */
+    game.wrongCount = 1;
+    removeOneWrongOption();
+    setFeedback("Time Out! 보기 하나를 지웠습니다. 다시 선택하세요", false);
+    startAnswerTimer();
+  }else{
+    /* 이미 한 번 틀린 문제의 타임아웃: 최종 오답 처리 */
+    game.answering = false;
+    stopAnswerTimer();
+    drawXAnimation();
+    const correctIdx = game.options.indexOf(game.current);
+    el.optBtns[correctIdx].classList.add("correct"); // 정답 버튼 초록 강조
+    setFeedback("Time Out! 정답은 " + game.current.meaning + " 입니다. +0점", false);
+    finishQuestion();
+  }
+}
+
+/* 아직 선택 가능한 오답 보기 중 하나를 무작위로 지움 */
+function removeOneWrongOption(){
+  const candidates = [];
+  for(let i = 0; i < 4; i++){
+    if(game.options[i] &&
+       game.options[i].meaning !== game.current.meaning &&
+       !el.optBtns[i].disabled){
+      candidates.push(i);
+    }
+  }
+  if(candidates.length === 0) return;
+  const idx = candidates[Math.floor(Math.random() * candidates.length)];
+  el.optBtns[idx].disabled = true;
+  el.optBtns[idx].classList.add("eliminated");
+}
+
+/* 보기 4개 생성: 정답 1 + 같은 레벨 오답 3 (뜻 중복 금지, 순서 랜덤) */
+function buildOptions(answer, pool){
+  const options = [answer];
+  const usedMeanings = new Set([answer.meaning]);
+  const candidates = shuffle(pool.slice());
+  for(const c of candidates){
+    if(options.length >= 4) break;
+    if(c === answer || usedMeanings.has(c.meaning)) continue;
+    usedMeanings.add(c.meaning);
+    options.push(c);
+  }
+  return shuffle(options);
+}
+
+/* ============================================================
+   정답 판정
+   ============================================================ */
+function checkAnswer(btnIndex){
+  if(!game.answering) return;
+  const chosen = game.options[btnIndex];
+  if(!chosen) return;
+  const btn = el.optBtns[btnIndex];
+
+  if(chosen.meaning === game.current.meaning){
+    /* ----- 정답 -----
+       한 번에 맞추면 +10점, 한 번 실패(오답/타임아웃) 후 맞추면 +5점 */
+    game.answering = false;
+    stopAnswerTimer();
+    const points = game.wrongCount === 0 ? 10 : 5;
+    game.score += points;
+    el.scoreBox.textContent = game.score + "점";
+    btn.classList.add("correct");
+    playCorrectSound();
+    drawCheckAnimation();
+    setFeedback("정답입니다! +" + points + "점", true);
+    finishQuestion(2000); // 정답이면 2초 후 자동 진행
+  }else{
+    game.wrongCount++;
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    playWrongSound();
+    drawXAnimation();
+
+    if(game.wrongCount === 1){
+      /* ----- 첫 번째 오답: 재도전 (10초 타이머 재시작) ----- */
+      setFeedback("다시 풀어보세요", false);
+      startAnswerTimer();
+    }else{
+      /* ----- 두 번째 실패: 정답 공개 ----- */
+      game.answering = false;
+      stopAnswerTimer();
+      const correctIdx = game.options.indexOf(game.current);
+      el.optBtns[correctIdx].classList.add("correct"); // 정답 버튼 초록 강조
+      setFeedback("정답은 " + game.current.meaning + " 입니다. +0점", false);
+      finishQuestion();
+    }
+  }
+}
+
+/* 문제 종료 처리: 보기 비활성화, 다음 버튼 활성화, 진행률 저장,
+   3초 후 다음 문제 자동 진행 */
+let autoNextTimer = null;
+
+function cancelAutoNext(){
+  clearTimeout(autoNextTimer);
+  autoNextTimer = null;
+  el.nextBtn.classList.remove("counting", "fast"); // 버튼 프로그레스바 리셋
+}
+
+function finishQuestion(delay){
+  delay = delay || 3000; // 기본 3초, 정답 시 2초로 단축
+  for(const b of el.optBtns) b.disabled = true;
+  el.nextBtn.disabled = false;
+  el.nextBtn.focus();
+
+  const pct = Math.round((game.index + 1) / game.queue.length * 100);
+  if(pct > state.progress[game.level]) state.progress[game.level] = pct;
+  if(game.score > state.highScores[game.level]) state.highScores[game.level] = game.score;
+  saveProgress();
+
+  // delay 후 다음 문제 버튼 자동 클릭 (수동 클릭·화면 이탈 시 취소됨)
+  // 버튼 자체를 프로그레스바로 시각화 (2초일 때는 .fast로 속도 일치)
+  cancelAutoNext();
+  void el.nextBtn.offsetWidth;          // reflow로 프로그레스 애니메이션 재시작
+  el.nextBtn.classList.add("counting");
+  el.nextBtn.classList.toggle("fast", delay <= 2000);
+  autoNextTimer = setTimeout(() => {
+    autoNextTimer = null;
+    if(el.gameScreen.classList.contains("active") && !el.nextBtn.disabled){
+      el.nextBtn.click();
+    }
+  }, delay);
+}
+
+function setFeedback(text, good){
+  el.feedback.textContent = text;
+  el.feedback.className = good ? "good" : "bad";
+}
+
+/* ============================================================
+   ✓ / ✗ 손글씨 애니메이션 (SVG stroke)
+   ============================================================ */
+let markTimer = null;
+function showMark(kind){
+  const ov = el.markOverlay;
+  ov.classList.remove("show", "check", "x");
+  void ov.offsetWidth;             // reflow로 stroke 애니메이션 재시작
+  ov.classList.add("show", kind);
+  clearTimeout(markTimer);
+  markTimer = setTimeout(() => ov.classList.remove("show"), 950);
+}
+function drawCheckAnimation(){ showMark("check"); }
+function drawXAnimation(){ showMark("x"); }
+
+/* ============================================================
+   완료 화면
+   ============================================================ */
+function showComplete(){
+  el.progressBar.style.width = "100%";
+  el.endLevelText.textContent = "Lv" + game.level + " 완료!";
+  el.endScoreText.textContent = "총점 " + game.score + "점 / " + (game.queue.length * 10) + "점";
+  el.endBestText.textContent = "최고 점수 " + state.highScores[game.level] + "점";
+  playCompleteSound();
+  showScreen(el.endScreen);
+}
+
+/* ============================================================
+   효과음 토글 아이콘 갱신
+   ============================================================ */
+function updateSoundIcon(){
+  el.soundMute.style.display  = state.soundOn ? "none" : "";
+  el.soundWave1.style.display = state.soundOn ? "" : "none";
+  el.soundWave2.style.display = state.soundOn ? "" : "none";
+  el.soundBtn.setAttribute("aria-pressed", String(state.soundOn));
+}
+
+/* ============================================================
+   설정 화면 (TTS 음성 선택)
+   - 목록 클릭: 해당 음성으로 "test" 미리 듣기 + 임시 선택
+   - 선택: 임시 선택을 저장하고 메뉴로 복귀
+   - 취소: 저장하지 않고 메뉴로 복귀
+   ============================================================ */
+let pendingVoiceName = ""; // 설정 화면에서 아직 저장하지 않은 임시 선택
+let voicePollTimer = null; // 음성 목록 로드 감시 타이머
+
+/* 일부 브라우저(특히 Windows)는 getVoices()가 처음엔 일부(기본 음성)만
+   반환하고 나머지를 늦게 채우므로, 설정 화면이 열린 동안 잠시 폴링하며
+   목록 개수가 바뀔 때마다 다시 그린다. */
+function startVoicePolling(){
+  stopVoicePolling();
+  if(!("speechSynthesis" in window)) return;
+  let tries = 0;
+  let lastCount = speechSynthesis.getVoices().length;
+  voicePollTimer = setInterval(() => {
+    tries++;
+    const n = speechSynthesis.getVoices().length;
+    if(n !== lastCount){
+      lastCount = n;
+      renderVoiceList();
+    }
+    if(tries >= 20) stopVoicePolling(); // 약 5초 후 중단
+  }, 250);
+}
+
+function stopVoicePolling(){
+  clearInterval(voicePollTimer);
+  voicePollTimer = null;
+}
+
+function showSettings(){
+  pendingVoiceName = state.ttsVoiceName; // 현재 저장된 음성에서 시작
+  renderVoiceList();
+  startVoicePolling(); // 늦게 로드되는 음성까지 반영
+  showScreen(el.settingsScreen);
+}
+
+function renderVoiceList(){
+  el.voiceList.textContent = ""; // 목록 초기화
+  const voices = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [];
+
+  if(voices.length === 0){
+    const p = document.createElement("p");
+    p.id = "voiceEmpty";
+    p.textContent = "사용 가능한 TTS 음성이 없습니다.";
+    el.voiceList.appendChild(p);
+    return;
+  }
+
+  for(const v of voices){
+    const btn = document.createElement("button");
+    btn.className = "voice-item" + (v.name === pendingVoiceName ? " selected" : "");
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-selected", String(v.name === pendingVoiceName));
+
+    const name = document.createElement("span");
+    name.textContent = v.name;
+    const lang = document.createElement("span");
+    lang.className = "voice-lang";
+    lang.textContent = "(" + v.lang + ")" + (v.default ? " · 기본" : "");
+    btn.appendChild(name);
+    btn.appendChild(lang);
+
+    btn.addEventListener("click", () => {
+      pendingVoiceName = v.name;
+      // 선택 표시 갱신
+      for(const item of el.voiceList.children){
+        const sel = item === btn;
+        item.classList.toggle("selected", sel);
+        item.setAttribute("aria-selected", String(sel));
+      }
+      speakWithVoice("hola", v); // 선택한 음성으로 미리 듣기
+    });
+    el.voiceList.appendChild(btn);
+  }
+
+  // 스페인어 음성이 하나도 없으면 설치 안내 표시
+  const hasSpanish = voices.some(v => /^es/i.test(v.lang));
+  if(!hasSpanish){
+    const note = document.createElement("p");
+    note.id = "voiceEmpty";
+    note.textContent = "스페인어 음성이 보이지 않습니다. Windows의 [설정 > 시간 및 언어 > 음성]에서 " +
+      "스페인어(Spanish) 음성을 추가한 뒤 브라우저를 다시 시작하면 목록에 나타납니다.";
+    el.voiceList.appendChild(note);
+  }
+}
+
+/* ============================================================
+   초기화 및 이벤트 연결
+   ============================================================ */
+function init(){
+  loadProgress();
+  updateSoundIcon();
+  showMenu();
+
+  // 시작하기
+  el.startBtn.addEventListener("click", () => {
+    playClickSound();
+    startGame(state.lastLevel);
+  });
+
+  // 설정 열기
+  el.settingsBtn.addEventListener("click", () => {
+    playClickSound();
+    showSettings();
+  });
+
+  // 설정 - 선택: 임시 선택을 저장하고 메뉴로
+  el.voiceOkBtn.addEventListener("click", () => {
+    playClickSound();
+    state.ttsVoiceName = pendingVoiceName;
+    saveProgress();
+    showMenu();
+  });
+
+  // 설정 - 취소: 저장하지 않고 메뉴로
+  el.voiceCancelBtn.addEventListener("click", () => {
+    playClickSound();
+    showMenu();
+  });
+
+  // 효과음 ON/OFF 토글
+  el.soundBtn.addEventListener("click", () => {
+    state.soundOn = !state.soundOn;
+    updateSoundIcon();
+    saveProgress();
+    playClickSound(); // 켰을 때만 들림
+  });
+
+  // 뒤로가기 → 메뉴 복귀
+  el.backBtn.addEventListener("click", () => {
+    playClickSound();
+    showMenu();
+  });
+
+  // 발음 듣기
+  el.pronBtn.addEventListener("click", () => {
+    speakWord(game.current ? game.current.word : "");
+  });
+
+  // 보기 선택
+  el.optBtns.forEach((btn, i) => {
+    btn.addEventListener("click", () => checkAnswer(i));
+  });
+
+  // 다음 문제
+  el.nextBtn.addEventListener("click", () => {
+    playClickSound();
+    game.index++;
+    nextQuestion();
+  });
+
+  // 완료 화면 → 메뉴
+  el.menuBtn.addEventListener("click", () => {
+    playClickSound();
+    showMenu();
+  });
+
+  // 키보드 조작: 1~4 보기 선택, Enter 다음 문제
+  document.addEventListener("keydown", e => {
+    if(!el.gameScreen.classList.contains("active")) return;
+    if(e.key >= "1" && e.key <= "4"){
+      const idx = Number(e.key) - 1;
+      if(game.answering && !el.optBtns[idx].disabled) el.optBtns[idx].click();
+    }else if(e.key === "Enter" && !el.nextBtn.disabled && document.activeElement !== el.nextBtn){
+      el.nextBtn.click();
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
